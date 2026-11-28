@@ -98,7 +98,7 @@ console.log("Unified enterprise design applied to",adminPageCount,"admin HTML pa
 // Immutable preview entry aliases are built from the same pages, not a second
 // implementation. This makes cache troubleshooting possible without changing
 // the canonical admin routes or API configuration.
-for(const page of ["felt","broyting"]){
+for(const page of ["felt","broyting","oversikt"]){
   fs.copyFileSync(path.join(adminDir,page+".html"),path.join(adminDir,page+"-enterprise-20261128.html"));
 }
 // Bust Safari/browser script caches whenever the staging booking code changes.

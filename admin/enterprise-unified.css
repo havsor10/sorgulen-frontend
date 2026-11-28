@@ -184,3 +184,4 @@ html.portal-fullscreen body.admin-app .portal-admin-main{padding:0 0 28px;width:
 /* Preserve fullscreen portal isolation and never show content explicitly hidden by workflow. */
 html.portal-fullscreen body.admin-app{padding-left:0}
 body[data-admin-redesign] [hidden],body[data-admin-redesign] .hidden{display:none!important}
+.field-case-ref{color:#b4c3d3;font-size:14px;line-height:1.4;overflow-wrap:anywhere;margin:8px 0;font-variant-numeric:tabular-nums}
