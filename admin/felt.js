@@ -381,6 +381,7 @@
       '<span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
       '<div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="' + (isRunning ? "session" : "total") + '">' + fmtDuration(isRunning ? session : total) + '</div>' +
       '<div class="field-timer-label">' + (isRunning ? "Denne arbeidsøkta" : "Registrert arbeidstid") + '</div>' +
+      '<div class="field-case-ref">Sak: ' + esc(window.SorgulenCaseRef?.label(job)||"–") + '</div>' +
       '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>' +
       '<div class="field-main-actions">' + activeActionButtons(job) + '</div>' +
       '<div class="field-quick-row field-quick-row-simple">' +
@@ -395,6 +396,7 @@
     const meta = [job.serviceName || "Oppdrag", job.jobDate || "", STATUS_LABEL[job.status] || job.status].filter(Boolean).join(" · ");
     return '<article class="field-job-card">' +
       '<div class="field-job-card-head"><div><h3>' + esc(customerName(job)) + '</h3><p>' + esc(meta) + '</p></div><span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
+      '<div class="field-case-ref">Sak: ' + esc(window.SorgulenCaseRef?.label(job)||"–") + '</div>' +
       (compact ? "" : '<div class="field-job-meta"><span>' + fmtDuration(currentSeconds(job)) + ' tid</span><span>' + (job.projectNotes || []).length + ' notat</span></div>') +
       '<div class="field-job-card-actions field-job-card-actions-simple">' +
         (primaryAction ? '<button class="primary" type="button" data-job-action="' + primaryAction + '" data-id="' + esc(job._id) + '">' + primaryLabel + '</button>' : "") +

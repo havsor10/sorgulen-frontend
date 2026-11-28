@@ -63,7 +63,7 @@
   document.body.dataset.adminContext = fieldContext ? "field" : "full";
   document.body.dataset.adminSection = page;
   const deskGroups = [
-    ["VIRKSOMHET", [["control","◫","Control Center","oversikt.html"],["home","◷","Mine aktive oppdrag","hjem.html"],["jobs","▤","Oppdrag","oppdrag.html"],["plan","▦","Planlegging","oversikt.html#plan"],["customers","◎","Kunder","kunder.html"]]],
+    ["VIRKSOMHET", [["control","◫","Control Center","oversikt.html"],["home","◷","Mine aktive oppdrag","hjem.html"],["jobs","▤","Oppdrag","oppdrag.html"],["cases","◎","Saksregister","oversikt.html#saker"],["plan","▦","Planlegging","oversikt.html#plan"],["customers","◎","Kunder","kunder.html"]]],
     ["DRIFT OG SALG", [["snow","❄","Brøyting","broyting.html"+(fieldContext?"?from=field":"")],["bookings","▣","Bookinger","admin-dashboard.html"],["requests","↘","Prisforespørsler","foresporsler.html"],["rental-bookings","◇","Utleie","utleie-bestillinger.html"],["inventory","▧","Lager","lager.html"],["mailbox","✉","Innboks","innboks.html"]]],
     ["ØKONOMI OG SYSTEM", [["economy","◉","Økonomisenter","oversikt.html#okonomi"],["invoices","▤","Fakturaer","fakturaer.html"],["fiken","◈","Fiken / bank","fiken.html"],["portal","↗","Kundeportal","kundeportal.html"],["website","◫","Nettside / AI","nettside.html"],["more","▥","Statistikk","statistikk.html"],["notifications","⚙","Varslinger","varslinger.html"],["autopilot","✦","Autopilot","autopilot.html"]]]
   ];
@@ -109,6 +109,7 @@
 
       <div class="admin-more-group admin-more-group-primary">
         <p class="admin-more-group-title">Virksomhetsstyring</p>
+        <a class="admin-more-link" href="oversikt.html#saker"><span>Saksregister</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html"><span>Control Center</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#plan"><span>Planlegging</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#okonomi"><span>Økonomisenter</span><span aria-hidden="true">›</span></a>

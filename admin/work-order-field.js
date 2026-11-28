@@ -478,6 +478,8 @@
           '<div><span>Oppdrag</span><strong>' + esc(order.serviceName) + '</strong></div>' +
           '<div><span>Oppdragsdato</span><strong>' + esc(order.jobDate || "–") + '</strong></div>' +
           '<div><span>Pris</span><strong>' + esc(pricingLabel(order)) + '</strong></div>' +
+          '<div><span>Saksreferanse</span><strong style="overflow-wrap:anywhere">' + esc(window.SorgulenCaseRef?.label(order)||"–") + '</strong></div>' +
+          '<div><span>Oppdragsnummer</span><strong style="overflow-wrap:anywhere">' + esc(window.SorgulenCaseRef?.workNumber(order)||"–") + '</strong></div>' +
           '<div><span>Kilde</span><strong>' + esc(order.customerSourceType || "Manuell") + (order.sourceRefNumber ? ' · #' + esc(order.sourceRefNumber) : '') + '</strong></div>' +
         '</div></section>' +
         '<section class="field-more-section field-notes"><h4>Prosjektbeskrivelse</h4><textarea id="detailNotes" maxlength="5000" placeholder="Avtaler, omfang eller annen viktig prosjektinfo">' + esc(order.notes || "") + '</textarea><button id="saveDetailNotes" type="button" class="secondary-btn">Lagre prosjektbeskrivelse</button></section>' +

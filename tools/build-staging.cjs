@@ -3,10 +3,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const { execFileSync } = require("node:child_process");
-for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js"]) {
+for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js"]) {
   execFileSync(process.execPath, ["--check", path.join(root, name)], { stdio: "inherit" });
 }
-execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs"], { cwd: root, stdio: "inherit" });
+execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs"], { cwd: root, stdio: "inherit" });
 
 const out = path.join(root, "staging-dist");
 const TEST_ORIGIN = "https://sorgulen-testmiljo.onrender.com";
@@ -78,6 +78,7 @@ for(const name of fs.readdirSync(adminDir).filter(n=>n.endsWith(".html"))){
   const file=path.join(adminDir,name);
   let html=fs.readFileSync(file,"utf8");
   const section=name.slice(0,-5);
+  html=html.replace(/<\/head>/i,'<script src="case-reference.js"></script>\n</head>');
   if(!/<\/head>/i.test(html)||!/<body[\s>]/i.test(html))throw new Error("Invalid admin HTML: "+name);
   html=html.replace(/<body(?=[\s>])/i,'<body data-admin-redesign="'+section+'"');
   html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="enterprise-unified.css?v='+uiHash+'">\n</head>');
