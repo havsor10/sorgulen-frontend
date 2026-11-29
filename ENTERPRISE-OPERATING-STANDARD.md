@@ -9,3 +9,6 @@
 Case-linked read-only project summaries and grouped controls. Shared invoice sums excluded and cost categories separate. No budget editor, permanent numbering, machine register, accounting reconciliation or multi-user authorization released.
 ## Next
 Durable isolated DB; authoritative registry and migrations; event/outbox and audit; purchasing and financial read model; milestones and budgets; assets/resources; controlled automation; roles/organization.
+
+## Owner-operated field standard (2026-11-29)
+One owner performs both administration and physical work. Prioritize a large total timer, color-coded start/pause/stop and direct two-column registration buttons on the active job. Use exact selected job ID, never silently substitute another job. Completion uses existing server checks. Voice dictation uses the device keyboard, not an audio recording service. Customer portal images are explicitly identified; existing visibility and publish checks remain. No duplicate registration systems. Target 1–3 interactions for frequent actions where practical, preserve offline queues and explicit confirmations for financial or customer-visible changes.

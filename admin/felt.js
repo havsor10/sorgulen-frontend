@@ -337,23 +337,6 @@
     });
   }
 
-  function activeActionButtons(job) {
-    if (job.status === "active") {
-      return '<button class="field-action-primary field-action-pause" data-job-action="pause" data-id="' + esc(job._id) + '">PAUSE</button>' +
-        '<button class="field-action-secondary field-action-stop" data-job-action="stop" data-id="' + esc(job._id) + '">AVSLUTT ØKT</button>';
-    }
-    if (job.status === "paused") {
-      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">FORTSETT</button>' +
-        '<button class="field-action-secondary field-action-stop" data-job-action="stop" data-id="' + esc(job._id) + '">AVSLUTT ØKT</button>';
-    }
-    if (job.status === "stopped") {
-      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">FORTSETT ARBEID</button>' +
-        '<a class="field-action-secondary" href="oppdrag.html?open=' + encodeURIComponent(job._id) + '&from=field" style="display:grid;place-items:center;text-decoration:none">DETALJER</a>';
-    }
-    return '<button class="field-action-primary" data-job-action="start" data-id="' + esc(job._id) + '">START OPPDRAG</button>' +
-      '<a class="field-action-secondary" href="oppdrag.html?open=' + encodeURIComponent(job._id) + '&from=field" style="display:grid;place-items:center;text-decoration:none">DETALJER</a>';
-  }
-
   function renderActive() {
     const card = el("activeJobCard");
     const job = state.home?.activeWorkOrder || state.home?.ongoingProject || state.home?.nextWorkOrder;
@@ -374,19 +357,16 @@
     const session = currentSessionSeconds(job);
     const expenses = (job.additionalCosts || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
     const equipmentAmount = (job.equipment || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    card.className = "field-card field-active-card" + (isRunning ? " is-running" : "");
+    card.className = "field-card field-active-card field-command-panel" + (isRunning ? " is-running" : "");
     card.innerHTML =
-      '<div class="field-active-top"><div><p class="field-kicker">' + (isRunning ? "Pågår nå" : job.status === "stopped" ? "Pågående prosjekt" : "Neste oppdrag") + '</p>' +
+      '<div class="field-active-top"><div><p class="field-kicker">' + (isRunning ? "Pågående oppdrag" : job.status === "paused" ? "Pauset oppdrag" : job.status === "stopped" ? "Pågående prosjekt" : "Neste oppdrag") + '</p>' +
       '<h2>' + esc(customerName(job)) + '</h2><p>' + esc(job.serviceName || "Oppdrag") + '</p></div>' +
       '<span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
-      '<div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="' + (isRunning ? "session" : "total") + '">' + fmtDuration(isRunning ? session : total) + '</div>' +
-      '<div class="field-timer-label">' + (isRunning ? "Denne arbeidsøkta" : "Registrert arbeidstid") + '</div>' +
       '<div class="field-case-ref">Sak: ' + esc(window.SorgulenCaseRef?.label(job)||"–") + '</div>' +
-      '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>' +
-      '<div class="field-main-actions">' + activeActionButtons(job) + '</div>' +
-      '<div class="field-quick-row field-quick-row-simple">' +
-        '<button type="button" data-field-quick-register>+ Registrer på oppdrag</button>' +
-      '</div>';
+      '<div class="field-command-time"><div class="field-timer-label">Registrert arbeidstid · totalt</div><div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="total">' + fmtDuration(total) + '</div>' +
+      (isRunning ? '<p class="field-session-time">Denne økta: <span data-live-job="' + esc(job._id) + '" data-mode="session">' + fmtDuration(session) + '</span></p>' : "") + '</div>' +
+      window.SorgulenFieldCommandPanel.controls(job) +
+      '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>';
     bindDynamic(card);
   }
 
@@ -572,7 +552,8 @@
     const jobs = uniqueOpenJobs();
     if (!jobs.length) return '<div class="field-empty">Du har ingen åpne oppdrag. Opprett eit oppdrag først.</div>';
     const preferred = selectedId || state.home?.activeWorkOrder?._id || state.home?.ongoingProject?._id || jobs[0]._id;
-    return '<label class="field-field"><span>Oppdrag</span><select class="field-select" name="jobId" required>' +
+    const present = jobs.some(job=>String(job._id)===String(preferred));
+    return '<label class="field-field"><span>Oppdrag</span><select class="field-select" name="jobId" required>' + (!present ? '<option value="" selected disabled>Velg riktig oppdrag – tidligere valg er ikke tilgjengelig</option>' : "") +
       jobs.map((job) => '<option value="' + esc(job._id) + '"' + (String(job._id) === String(preferred) ? " selected" : "") + '>' +
         esc(customerName(job) + " – " + (job.serviceName || "Oppdrag")) + '</option>').join("") +
       '</select></label>';
@@ -675,11 +656,12 @@
       kicker.textContent = "Innkjøp";
       title.textContent = "Registrer utgift";
       save.textContent = "Lagre utgift";
-      body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) +
-        '<div class="field-inline-two"><label class="field-field"><span>Beløp</span><input class="field-input" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required autofocus></label>' +
+      const receiptField = '<label class="field-field"><span>Kvittering <small>valgfritt</small></span><input class="field-input" name="receipt" type="file" accept="image/*"><small class="field-help">Ta bilde eller velg fra mobilen. Fyll inn beløp og beskrivelse før lagring.</small></label>';
+      body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) + (context.receiptFirst ? receiptField : "") +
+        '<div class="field-inline-two"><label class="field-field"><span>Beløp</span><input class="field-input" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>' +
         '<label class="field-field"><span>Leverandør</span><input class="field-input" name="supplier" maxlength="160" placeholder="Valgfritt"></label></div>' +
         '<label class="field-field"><span>Hva kjøpte du?</span><input class="field-input" name="description" maxlength="500" required placeholder="F.eks. fugesand"></label>' +
-        '<label class="field-field"><span>Kvittering <small>valgfritt</small></span><input class="field-input" name="receipt" type="file" accept="image/*"><small class="field-help">Velg et eksisterende bilde fra mobilen eller ta et nytt bilde.</small></label>' +
+        (context.receiptFirst ? "" : receiptField) +
         '<label class="field-check"><input name="billable" type="checkbox" checked> Skal kunden belastes for dette</label></div>';
     } else if (type === "customer-note") {
       kicker.textContent = "Kundelogg";
@@ -690,9 +672,9 @@
       bindCustomerPicker();
     } else if (type === "job-note") {
       kicker.textContent = "Oppdragslogg";
-      title.textContent = "Nytt jobbnotat";
+      title.textContent = context.dictation ? "Dikter jobbnotat" : "Nytt jobbnotat";
       save.textContent = "Lagre notat";
-      body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) +
+      body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) + (context.dictation ? '<p class="field-help">Trykk på mikrofonen på telefonens tastatur, snakk, kontroller teksten og lagre. Ingen lydfil blir lagret.</p>' : "") +
         '<label class="field-field"><span>Notat</span><textarea class="field-textarea" name="text" maxlength="2000" required autofocus placeholder="Hva skjedde eller hva må du huske?"></textarea></label></div>';
     } else if (type === "time") {
       kicker.textContent = "Tidslogg";
@@ -1158,7 +1140,7 @@
     root.querySelectorAll("[data-open]").forEach((button) => {
       if (button.dataset.fieldBound) return;
       button.dataset.fieldBound = "1";
-      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || "" }));
+      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || "", receiptFirst: button.dataset.receiptFirst==="1", dictation: button.dataset.dictation==="1" }));
     });
     root.querySelectorAll("[data-job-action]").forEach((button) => {
       if (button.dataset.fieldBound) return;

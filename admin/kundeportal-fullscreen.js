@@ -27,7 +27,7 @@
     return;
   }
 
-  back.href = "oppdrag.html?open=" + encodeURIComponent(workOrderId);
+  back.href = params.get("from")==="field" ? "felt.html" : "oppdrag.html?open=" + encodeURIComponent(workOrderId);
   header.hidden = false;
   dock.hidden = false;
 
@@ -64,7 +64,7 @@
   // Slik blir ulagrede verdiar bevarte medan vi skiftar mellom fanene.
   const tabNames = ["update", "procurement", "images", "settings"];
   const tabButtons = [...document.querySelectorAll("[data-portal-tab]")];
-  let activeTab = "update";
+  let activeTab = tabNames.includes(params.get("tab")) ? params.get("tab") : "update";
 
   function showTab(name, focus = false) {
     if (!tabNames.includes(name)) return;
