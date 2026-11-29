@@ -1,0 +1,121 @@
+
+/* Office workspaces match Arbeidsoversikt V3. Field and fullscreen portal
+   deliberately retain their established high-contrast workflow styling. */
+html[data-admin-theme=office]:not(.portal-fullscreen){
+ color-scheme:light;
+ --admin-bg:#f3f5f7;--admin-card:#ffffff;--admin-panel:#ffffff;
+ --admin-hover:#f0f4f6;--admin-chip:#eaf0f3;
+ --admin-border:#d8e0e6;--admin-border-soft:#e6ebef;--admin-line:#d8e0e6;
+ --admin-text:#192938;--admin-text-soft:#304355;--admin-muted:#526477;--admin-subtle:#617386;
+ --admin-action:#d9eee4;--admin-info:#245c8f;--admin-info-soft:#e7f0fa;
+ --admin-success:#176348;--admin-success-soft:#e3f2e9;
+ --admin-warning:#795015;--admin-warning-soft:#fff1d8;
+ --admin-danger:#a42e2e;--admin-danger-soft:#fbe7e5;
+ --admin-radius:8px;--admin-card-padding:16px;--admin-max:1600px;
+ background:#f3f5f7;
+}
+html[data-admin-theme=office]:not(.portal-fullscreen) body{color-scheme:light;background:var(--admin-bg);color:var(--admin-text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[data-admin-theme=office]:not(.portal-fullscreen) body :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #176348;outline-offset:3px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app-header{background:white;border-bottom:1px solid #d8e0e6;backdrop-filter:none}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-inner{min-height:58px;padding-inline:clamp(12px,2.8vw,32px);gap:12px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-brand{min-width:0;gap:0}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-brand strong{font-size:15px;color:#192938}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-brand span{font-size:10px;color:#526477}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-actions{gap:7px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-quiet-action{background:#fff;color:#192938;border:1px solid #d8e0e6;border-radius:7px;min-height:40px;padding:8px 12px;font-weight:650}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-quiet-action:hover{background:#edf2f5}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.admin-main,.work-order-main,.customer-main,.detail-main,.portal-admin-main){padding:20px clamp(18px,2.8vw,32px) 90px;max-width:1600px;min-width:0;width:100%}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.home-main,.fiken-wrap,.push-main,.autopilot-main,.fd-wrap,.nf-wrap,.detail-main){max-width:1160px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-page-header{margin:0 0 16px;gap:12px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-page-header h1{font-size:clamp(25px,3vw,34px);line-height:1.18;letter-spacing:-.035em}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-page-header p:not(.admin-eyebrow){font-size:14px;line-height:1.45}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-eyebrow,.eyebrow,.section-kicker){color:#526477;font-size:11px;letter-spacing:.045em}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-section-heading,.section-heading-row,.section-title-row) h2{font-size:20px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-section{margin-top:22px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-card,.req-card,.nf-card,.fd-card,.customer-section,.detail-card,.stat-card,.fiken-card,.portal-admin-card,.push-status-card,.rental-admin-card,.inventory-card,.mailbox-panel,.studio-workspace,.studio-create,.autopilot-card){border-radius:8px;border-color:#d8e0e6;box-shadow:none}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-card,.req-card,.nf-card,.fd-card,.customer-section,.detail-card,.stat-card,.fiken-card,.portal-admin-card,.push-status-card,.rental-admin-card){padding:16px;background:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]){background:#fff;color:#192938;border-color:#b9c7d3;border-radius:7px;min-height:42px;font-size:16px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(input,textarea)::placeholder{color:#617386;opacity:1}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(input[type=checkbox],input[type=radio]){accent-color:#176348}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(input,select,textarea):focus{border-color:#176348;box-shadow:0 0 0 3px #17634820}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.primary-btn,.primary-action,.btn-new,.btn-save,.editBookingBtn,.studio-generate,.portal-publish-button,.autopilot-approve,.mail-action.primary){background:#176348;border-color:#176348;color:#fff;min-height:42px;border-radius:7px;font-weight:750}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.primary-btn,.primary-action):visited{color:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.secondary-btn,.secondary-action,.btn-edit,.btn-cancel,.btn-add-line,.btn-preview,.btn-send,.btn-paid,.details-link,.btn-rates,.btn-lookup,.admin-icon-button,.icon-btn,.icon-action,.rate-option){background:#fff;border:1px solid #cdd8e0;color:#192938;border-radius:7px;min-height:42px;font-weight:650}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.danger-btn,.danger-action,.btn-delete,.deleteBookingBtn,.btn-remove-line,.operation-danger){background:#fbe7e5;border:1px solid #d5a4a4;color:#a42e2e;border-radius:7px;min-height:42px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.admin-icon-button,.icon-btn,.icon-action){min-width:42px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.status-message.info,.inventory-ai-note,.req-ai,.website-live-note){background:#e7f0fa;color:#245c8f;border-color:#b6cce0}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.status-message.success,.lookup-ok){color:#176348}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.status-message.success){background:#e3f2e9;border-color:#a6c9b6}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.status-message.error,.home-status.error,.operation-error,.inventory-form-error,.website-inactive .website-preview:before){background:#fbe7e5;color:#a42e2e;border-color:#d5a4a4}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.badge-new,.badge-sent,.req-warn,.lookup-fail,.inventory-alert,.req-ai-error){color:#795015}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.badge-issued,.badge-invoiced){color:#245c8f}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.badge-reviewed,.badge-accepted,.badge-completed,.badge-paid,.payment-paid){color:#176348}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.badge-declined,.badge-credited,.badge-scope,.payment-unpaid){color:#a42e2e}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.badge,.req-badge,.inv-badge,.fd-badge,.fiken-badge,.portal-state-pill,.work-status-badge){border-radius:6px;font-size:12px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-filter-tabs,.navbar){gap:6px;margin-bottom:14px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-filter-tabs .tab,.navbar .tab){min-height:40px;border-radius:7px;font-size:13px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-filter-tabs .tab.active,.navbar .tab.active){background:#d9eee4;color:#176348;border-color:#a6c9b6}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.customer-card,.work-history-card,.order-card){border-radius:8px;border-color:#d8e0e6;box-shadow:none}
+html[data-admin-theme=office]:not(.portal-fullscreen) .customer-card{padding:12px 16px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .customer-card h2{font-size:16px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .customer-grid{gap:7px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .order-card{padding:14px;margin-bottom:8px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .work-history-card{margin-bottom:0}
+html[data-admin-theme=office]:not(.portal-fullscreen) .work-order-group{gap:7px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .work-order-group-title{font-size:12px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-summary{gap:8px;margin-bottom:12px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-stat{padding:12px;border-radius:8px;background:#fff;border-color:#d8e0e6}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-stat .num{font-size:25px;letter-spacing:-.035em}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-table{background:#fff;border:1px solid #d8e0e6;border-radius:8px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-table th{background:#edf2f5;color:#526477}
+html[data-admin-theme=office]:not(.portal-fullscreen) .inv-table td{border-color:#e6ebef}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.modal-card,.home-sheet,.rate-panel,.operation-sheet,.fd-payment-dialog){background:#fff;color:#192938;border-color:#d8e0e6;border-radius:9px;box-shadow:0 18px 64px #19293833}
+html[data-admin-theme=office]:not(.portal-fullscreen) .modal-header h2{font-size:23px}
+html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-more-menu){background:#fff;color:#192938;border-color:#d8e0e6}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-more-link{color:#304355;min-height:48px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-more-link:hover{background:#edf2f5}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-more-link.is-active{background:#d9eee4;color:#176348}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-nav-badge{background:#a42e2e!important;color:#fff!important}
+html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px clamp(18px,2.8vw,32px);border-bottom:1px solid #d8e0e6;background:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav a{display:inline-flex;align-items:center;min-height:34px;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:650;color:#526477}
+html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav a[aria-current=page]{background:#d9eee4;color:#176348}
+html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav a:hover{background:#edf2f5;color:#192938}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side{background:#172332;color:#e4ecf4;border-color:#29394a;padding-inline:13px;gap:16px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-brand{border-color:#364456;color:#fff;padding:8px 8px 15px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-brand small,html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-foot small{color:#b5c4d3}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side nav{gap:14px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-group p{font-size:10px;letter-spacing:.09em;color:#a4b4c4;margin:0 0 5px;padding:0 11px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-group a{color:#d1dce7;min-height:42px;padding:8px 10px;border-radius:6px;font-size:14px}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-group a[aria-current],html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-group a:hover{background:#354a5e;color:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-group a[aria-current]{box-shadow:inset 3px 0 #a0ddbd}
+html[data-admin-theme=office]:not(.portal-fullscreen) .enterprise-side-foot a{background:#2c4555;color:white}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-mobile-nav{background:#172332;border-color:#364456}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-mobile-link{color:#e2e9ef}
+html[data-admin-theme=office]:not(.portal-fullscreen) .admin-mobile-link.is-active{background:#354a5e;color:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) .portal-publish-bar{background:#fff;border-color:#d8e0e6}
+html[data-admin-theme=office]:not(.portal-fullscreen) .portal-publish-bar .portal-publish-copy{color:#526477}
+html[data-admin-theme=office]:not(.portal-fullscreen) .portal-publish-button{background:#176348;color:#fff}
+html[data-admin-theme=office]:not(.portal-fullscreen) body[data-admin-redesign=login]>header{background:#172332;color:#fff;border-color:#29394a}
+html[data-admin-theme=office]:not(.portal-fullscreen) body[data-admin-redesign=login] .login-wrap{background:#fff;color:#192938;border-color:#d8e0e6;border-radius:9px}
+html[data-admin-theme=office]:not(.portal-fullscreen) body[data-admin-redesign=login] .login-form input{background:white;color:#192938;border-color:#b9c7d3;border-radius:7px}
+html[data-admin-theme=office]:not(.portal-fullscreen) body[data-admin-redesign=login] .login-form button{background:#176348;color:white;border-radius:7px}
+@media(min-width:1024px){
+ html[data-admin-theme=office]:not(.portal-fullscreen) body.admin-app[data-admin-context=full]{padding-left:250px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) body.admin-app[data-admin-context=full] .enterprise-side{width:250px}
+}
+@media(max-width:800px){
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.admin-main,.work-order-main,.customer-main,.detail-main,.portal-admin-main){padding:15px 12px 105px;width:100%;max-width:100%}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-inner{min-height:56px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-page-header h1{font-size:27px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-page-header{margin-bottom:13px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) :is(.admin-card,.req-card,.nf-card,.fd-card,.customer-section,.detail-card,.stat-card,.fiken-card,.portal-admin-card,.push-status-card,.rental-admin-card){padding:13px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav{padding:7px 12px;gap:5px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .office-context-nav a{min-height:44px;padding:7px 9px}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-app :is(.primary-btn,.primary-action,.btn-new,.btn-save,.secondary-btn,.secondary-action,.danger-btn,.danger-action,.btn-edit,.btn-send,.btn-paid,.details-link){min-height:48px;white-space:normal}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-mobile-label{font-size:10px}
+}
+@media(max-width:720px){
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-actions{display:flex;margin-left:auto}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-actions .admin-enterprise-link,html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-actions .admin-more-desktop{display:none}
+ html[data-admin-theme=office]:not(.portal-fullscreen) .admin-header-actions .admin-quiet-action[data-admin-mode]{display:grid;min-height:44px;font-size:12px;padding:6px 9px;white-space:nowrap}
+}

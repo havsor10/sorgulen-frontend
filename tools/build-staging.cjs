@@ -1,12 +1,13 @@
 // Isolated staging copy: do not connect to production resources.
 const fs = require("node:fs");
 const path = require("node:path");
+const { PALETTE_FILES, transformCss, paletteCss } = require("./office-theme.cjs");
 const root = path.resolve(__dirname, "..");
 const { execFileSync } = require("node:child_process");
-for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js"]) {
+for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js","admin/office-theme-mode.js","tools/office-theme.cjs"]) {
   execFileSync(process.execPath, ["--check", path.join(root, name)], { stdio: "inherit" });
 }
-execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs","tests/staging-workspace.test.cjs"], { cwd: root, stdio: "inherit" });
+execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs","tests/staging-workspace.test.cjs","tests/staging-office-theme.test.cjs"], { cwd: root, stdio: "inherit" });
 
 const out = path.join(root, "staging-dist");
 const TEST_ORIGIN = "https://sorgulen-testmiljo.onrender.com";
@@ -71,6 +72,24 @@ copy(root);
 // Design layer is applied to every admin page in staging only. A hash versions
 // shared CSS and local scripts so old Safari caches cannot mix layouts and code.
 const adminDir=path.join(out,"admin");
+// Only the staging output is compiled. All original dark colors remain as
+// fallback values when office theme is not active.
+const officeTones=new Map();
+for(const name of PALETTE_FILES){
+ const file=path.join(adminDir,name);
+ if(!fs.existsSync(file))continue;
+ fs.writeFileSync(file,transformCss(fs.readFileSync(file,"utf8"),officeTones),"utf8");
+}
+fs.writeFileSync(path.join(adminDir,"office-palette.css"),paletteCss(officeTones),"utf8");
+const cssHashes=new Map(fs.readdirSync(adminDir).filter(n=>n.endsWith(".css")).map(n=>[n,createHash("sha256").update(fs.readFileSync(path.join(adminDir,n))).digest("hex").slice(0,12)]));
+// Cache-bust CSS dynamically loaded by existing modules too.
+for(const name of fs.readdirSync(adminDir).filter(n=>n.endsWith(".js"))){
+ const file=path.join(adminDir,name);let js=fs.readFileSync(file,"utf8");
+ js=js.replace(/(["'])([\w.-]+\.css)(?:\?[^"'\n]*)?\1/g,(full,q,asset)=>cssHashes.has(asset)?q+asset+"?v="+cssHashes.get(asset)+q:full);
+ fs.writeFileSync(file,js,"utf8");
+}
+const officeModeHash=createHash("sha256").update(fs.readFileSync(path.join(adminDir,"office-theme-mode.js"))).digest("hex").slice(0,12);
+console.log("Office palette compiled:",officeTones.size,"conditional colors; dark field fallbacks preserved");
 const unifiedCss=fs.readFileSync(path.join(adminDir,"enterprise-unified.css"));
 const uiHash=createHash("sha256").update(unifiedCss).digest("hex").slice(0,12);
 const enterpriseCssHash=createHash("sha256").update(fs.readFileSync(path.join(adminDir,"enterprise.css"))).digest("hex").slice(0,12);
@@ -79,6 +98,7 @@ for(const name of fs.readdirSync(adminDir).filter(n=>n.endsWith(".html"))){
   const file=path.join(adminDir,name);
   let html=fs.readFileSync(file,"utf8");
   const section=name.slice(0,-5);
+  html=html.replace(/<head([^>]*)>/i,'<head$1>\n<script src="office-theme-mode.js?v='+officeModeHash+'"></script>');
   html=html.replace(/href="enterprise\.css(?:\?[^"]*)?"/g,'href="enterprise.css?v='+enterpriseCssHash+'"');
   html=html.replace(/<\/head>/i,'<script src="case-reference.js"></script>\n</head>');
   if(!/<\/head>/i.test(html)||!/<body[\s>]/i.test(html))throw new Error("Invalid admin HTML: "+name);
@@ -91,6 +111,8 @@ for(const name of fs.readdirSync(adminDir).filter(n=>n.endsWith(".html"))){
     const hash=createHash("sha256").update(fs.readFileSync(asset)).digest("hex").slice(0,12);
     return before+rel+"?v="+hash+after;
   });
+  html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="office-palette.css">\n<link rel="stylesheet" href="office-workspace.css">\n</head>');
+  html=html.replace(/(<link\b[^>]*\bhref=")([\w.-]+\.css)(?:\?[^"]*)?(")/gi,(full,before,asset,after)=>cssHashes.has(asset)?before+asset+"?v="+cssHashes.get(asset)+after:full);
   fs.writeFileSync(file,html,"utf8");
   if(!html.includes('enterprise-unified.css?v='+uiHash))throw new Error("Missing unified design: "+name);
   adminPageCount++;
@@ -104,6 +126,7 @@ for(const page of ["felt","broyting","oversikt"]){
   fs.copyFileSync(path.join(adminDir,page+".html"),path.join(adminDir,page+"-enterprise-20261128.html"));
 }
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v3.html"));
+fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v4.html"));
 // Bust Safari/browser script caches whenever the staging booking code changes.
 // Only the isolated copy is modified; production HTML stays untouched.
 const bookingHash = createHash("sha256")

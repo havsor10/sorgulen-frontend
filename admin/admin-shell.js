@@ -45,15 +45,22 @@
     { key: "incoming", href: "foresporsler.html", label: "Innkommende" },
     { key: "economy", href: "oversikt.html#okonomi", label: "Økonomi" },
   ];
+  const officeContext = document.documentElement.dataset.adminTheme === "office";
   const primaryNavItems = navItems.filter((item) => ["home", "jobs", "customers", "economy"].includes(item.key));
-  const mobileItems = primaryNavItems;
-  const activeClass = (key) => key === activeGroup ? " is-active" : "";
-  const activeAttr = (key) => key === activeGroup ? ' aria-current="page"' : "";
+  const mobileItems = officeContext ? [
+    {key:"home",href:adminHomeHref,label:"Oversikt"},
+    {key:"incoming",href:"oversikt.html#innboks",label:"Oppfølging"},
+    {key:"plan",href:"oversikt.html#plan",label:"Plan"},
+    {key:"jobs",href:"oppdrag.html",label:"Oppdrag"}
+  ] : primaryNavItems;
+  const mobileActiveGroup=officeContext&&page==="home"?"jobs":activeGroup;
+  const activeClass = (key) => key === mobileActiveGroup ? " is-active" : "";
+  const activeAttr = (key) => key === mobileActiveGroup ? ' aria-current="page"' : "";
   const pageClass = (key) => key === page ? " is-active" : "";
   const badge = (key) => `<span class="admin-nav-badge" data-admin-badge="${key}" hidden></span>`;
 
   function mobileIcon(key) {
-    return ({ home: "⌂", jobs: "◷", customers: "◎", incoming: "↘", economy: "▤" })[key] || "•";
+    return ({ home: "⌂", jobs: "◷", customers: "◎", incoming: "↘", economy: "▤", plan:"▦" })[key] || "•";
   }
 
   const secondaryPages = ["bookings", "rental-bookings", "requests", "mailbox", "inventory", "snow", "notifications", "portal", "fiken", "website", "more"];
@@ -62,11 +69,30 @@
   document.body.classList.add("admin-app");
   document.body.dataset.adminContext = fieldContext ? "field" : "full";
   document.body.dataset.adminSection = page;
-  const deskGroups = [
+  const fieldDeskGroups = [
     ["ARBEID", [["control","◫","Arbeidsoversikt","oversikt.html"],["attention","↘","Må håndteres","oversikt.html#innboks"],["home","◷","Aktivt arbeid","hjem.html"],["plan","▦","Planlegging","oversikt.html#plan"],["jobs","▤","Oppdrag","oppdrag.html"],["cases","◎","Saksregister","oversikt.html#saker"],["customers","◎","Kunder","kunder.html"]]],
     ["DRIFT OG SALG", [["snow","❄","Brøyting","broyting.html"+(fieldContext?"?from=field":"")],["bookings","▣","Bookinger","admin-dashboard.html"],["requests","↘","Prisforespørsler","foresporsler.html"],["rental-bookings","◇","Utleie","utleie-bestillinger.html"],["inventory","▧","Lager","lager.html"],["mailbox","✉","Innboks","innboks.html"]]],
     ["ØKONOMI OG SYSTEM", [["economy","◉","Økonomisenter","oversikt.html#okonomi"],["invoices","▤","Fakturaer","fakturaer.html"],["fiken","◈","Fiken / bank","fiken.html"],["portal","↗","Kundeportal","kundeportal.html"],["website","◫","Nettside / AI","nettside.html"],["more","▥","Statistikk","statistikk.html"],["notifications","⚙","Varslinger","varslinger.html"],["autopilot","✦","Autopilot","autopilot.html"]]]
   ];
+  const officeGroups = [
+    ["ARBEID",[["control","◫","Arbeidsoversikt","oversikt.html"],["incoming","↘","Må håndteres","oversikt.html#innboks"],["plan","▦","Planlegging","oversikt.html#plan"],["jobs","▤","Oppdrag","oppdrag.html"],["snow","❄","Brøyting","broyting.html?from=field"]]],
+    ["VIRKSOMHET",[["cases","◎","Saksregister","oversikt.html#saker"],["customers","◎","Kunder og salg","oversikt.html#kunder"],["economy","◉","Økonomi","oversikt.html#okonomi"],["inventory","◇","Maskiner og lager","oversikt.html#ressurser"]]],
+    ["INNSTILLINGER",[["system","⚙","System og verktøy","oversikt.html#system"]]]
+  ];
+  const deskGroups=officeContext?officeGroups:fieldDeskGroups;
+  const officeParent=({home:"jobs",jobs:"jobs",bookings:"incoming",requests:"incoming",mailbox:"incoming","rental-bookings":"customers",customers:"customers",portal:"customers",invoices:"economy",fiken:"economy",inventory:"inventory",website:"system",notifications:"system",more:"system",autopilot:"system",snow:"snow"})[page]||"system";
+  const contextLinks={
+   jobs:[["Aktivt arbeid","hjem.html"],["Alle oppdrag","oppdrag.html"],["Saksregister","oversikt.html#saker"],["Planlegging","oversikt.html#plan"]],
+   incoming:[["Må håndteres","oversikt.html#innboks"],["Bookinger","admin-dashboard.html"],["Prisforespørsler","foresporsler.html"],["Innboks","innboks.html"]],
+   customers:[["Kunder og salg","oversikt.html#kunder"],["Kunderegister","kunder.html"],["Kundeportal","kundeportal.html"],["Utleie","utleie-bestillinger.html"]],
+   economy:[["Økonomisenter","oversikt.html#okonomi"],["Fakturaer","fakturaer.html"],["Ny faktura","faktura-ny.html"],["Fiken / bank","fiken.html"]],
+   inventory:[["Maskiner og lager","oversikt.html#ressurser"],["Lagerbeholdning","lager.html"],["Utleie","utleie-bestillinger.html"]],
+   system:[["System og verktøy","oversikt.html#system"],["Nettside / priser","nettside.html"],["AI Studio","ai-studio.html"],["Autopilot","autopilot.html"],["Statistikk","statistikk.html"],["Varslinger","varslinger.html"]]
+  };
+  const currentFile=location.pathname.split("/").pop();
+  const currentTab=({ "faktura-detalj.html":"fakturaer.html","faktura-rediger.html":"fakturaer.html","kunde.html":"kunder.html","order-detail.html":"admin-dashboard.html","map.html":"admin-dashboard.html"})[currentFile]||currentFile;
+  const sideCurrent=k=>officeContext?k===officeParent:k===page;
+  const officeSubnav=officeContext&&contextLinks[officeParent]?'<nav class="office-context-nav" aria-label="Arbeidsområdets sider">'+contextLinks[officeParent].map(([label,href])=>`<a href="${href}"${href===currentTab?' aria-current="page"':''}>${label}</a>`).join("")+'</nav>':"";
   const pageTitles = {home:"Mine aktive oppdrag",jobs:"Oppdrag",customers:"Kunder",snow:"Brøyting",bookings:"Bookinger",requests:"Prisforespørsler",mailbox:"Innboks",inventory:"Lager",invoices:"Fakturaer",fiken:"Fiken / bank",portal:"Kundeportal",website:"Nettside / AI",more:"Statistikk",notifications:"Varslinger","rental-bookings":"Utleie",autopilot:"Autopilot"};
   if (!["jobs", "customers", "home"].includes(page)) ensureAsset("script", { src: "ai-universal.js?v=20261002-u1" });
   ensureAsset("script", { src: "actionable-warnings.js?v=20261004-actions1" });
@@ -74,7 +100,7 @@
   mount.innerHTML = `
     <aside class="enterprise-side" aria-label="Virksomhetsnavigasjon">
       <a class="enterprise-side-brand" href="oversikt.html"><img src="../assets/logo.png" alt="" width="42" height="42"><span><strong>SØRGULEN</strong><small>INDUSTRISERVICE · TEST</small></span></a>
-      <nav>${deskGroups.map(([title,items])=>'<div class="enterprise-side-group"><p>'+title+'</p>'+items.map(([k,icon,label,href])=>`<a href="${href}"${k===page?' aria-current="page"':''}><span aria-hidden="true">${icon}</span><strong>${label}</strong>${badge(k)}</a>`).join("")+'</div>').join("")}</nav>
+      <nav>${deskGroups.map(([title,items])=>'<div class="enterprise-side-group"><p>'+title+'</p>'+items.map(([k,icon,label,href])=>`<a href="${href}"${sideCurrent(k)?' aria-current="location"':''}><span aria-hidden="true">${icon}</span><strong>${label}</strong>${badge(k)}</a>`).join("")+'</div>').join("")}</nav>
       <div class="enterprise-side-foot"><a href="felt.html" data-admin-mode="field">↔ Feltadmin</a><a href="login.html" data-enterprise-logout>Logg ut</a><small>Isolert testmiljø</small></div>
     </aside>
     <header class="admin-app-header">
@@ -93,6 +119,7 @@
         </div>
       </div>
     </header>
+    ${officeSubnav}
 
     <nav class="admin-mobile-nav" aria-label="Mobilnavigasjon">
       ${mobileItems.map((item) => `<a class="admin-mobile-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span class="admin-mobile-icon" aria-hidden="true">${mobileIcon(item.key)}</span><span class="admin-mobile-label">${item.label}</span>${badge(item.key)}</a>`).join("")}
@@ -115,6 +142,8 @@
         <a class="admin-more-link" href="oversikt.html#okonomi"><span>Økonomisenter</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#ressurser"><span>Maskiner og lager</span><span aria-hidden="true">›</span></a>
         <p class="admin-more-group-title">Må håndteres</p>
+        <a class="admin-more-link" href="oversikt.html#innboks"><span>Samlet oppfølging</span><span aria-hidden="true">›</span></a>
+        <a class="admin-more-link" href="kunder.html"><span>Kunderegister</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link${pageClass("requests")}" href="foresporsler.html"><span>Prisforespørsler</span><span class="admin-more-tail">${badge("requests")}<span aria-hidden="true">›</span></span></a>
         <a class="admin-more-link${pageClass("bookings")}" href="admin-dashboard.html"><span>Bookinger</span><span class="admin-more-tail">${badge("bookings")}<span aria-hidden="true">›</span></span></a>
         <a class="admin-more-link${pageClass("mailbox")}" href="innboks.html"><span>Innboks</span><span class="admin-more-tail">${badge("mailbox")}<span aria-hidden="true">›</span></span></a>
