@@ -195,36 +195,31 @@ body.admin-app[data-admin-context="full"] :is(.admin-main,.work-order-main,.cust
 body.admin-app[data-admin-context="full"] .admin-page-header h1{font-size:32px}
 }
 
-/* Approved field command panel: high contrast, direct actions, two large touch
-   columns even on phones. Only this workspace; office design stays unchanged. */
-body.field-body .field-active-card.field-command-panel,body.field-body .field-active-card.field-command-panel.is-running{background:#172130;border:1px solid #405268;border-radius:18px;padding:clamp(14px,3vw,24px);box-shadow:none}
-body.field-body .field-command-panel .field-active-top{align-items:flex-start}
-body.field-body .field-command-panel .field-active-top>div{min-width:0}
-body.field-body .field-command-panel .field-active-top h2{font-size:clamp(23px,5.8vw,34px);line-height:1.15;overflow-wrap:anywhere}
-body.field-body .field-command-panel .field-active-top p{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
-body.field-body .field-command-panel .field-active-top .field-kicker{color:#c5d2df;font-size:13px;letter-spacing:.045em}
-body.field-body .field-command-panel .field-case-ref{font-size:14px;margin:9px 0 0}
-body.field-body .field-command-time{text-align:center;padding:21px 0 20px}
-body.field-body .field-command-time .field-timer-label{font-size:15px;font-weight:700;color:#bdcad6}
-body.field-body .field-command-time .field-timer{margin:9px 0 0;font-size:clamp(44px,12vw,76px);letter-spacing:-.045em;line-height:1.1;color:#fff}
-body.field-body .field-session-time{font-size:13px;color:#bdcad6;margin:7px 0 0}
-body.field-body :is(.field-command-actions,.field-command-register,.field-command-extra){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px}
-body.field-body .field-large-control{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:9px;min-width:0;min-height:96px;padding:13px 7px;background:#293b4e;color:#fff;border:1px solid #3d5065;border-radius:12px;font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
-body.field-body .field-large-control strong{font-size:clamp(15px,4vw,20px);font-weight:850;line-height:1.22;overflow-wrap:anywhere}
-body.field-body .field-large-control small{font-size:11px;color:#d4dfe9;line-height:1.1}
-body.field-body .field-large-control svg,body.field-body .field-finish-control svg{width:28px;height:28px;flex:none}
-body.field-body .field-command-actions .field-large-control{min-height:112px}
-body.field-body .field-large-control.field-pause-control{background:#e6bb65;color:#192938;border-color:#e6bb65}
-body.field-body .field-large-control.field-stop-control{background:#983a32;color:#fff;border-color:#ba665d}
-body.field-body .field-large-control.field-start-control{background:#23684c;color:#fff;border-color:#66b993}
+
+/* Approved screenshot is the visual specification. Card proportions measured
+   against its 654 px reference width, scaled to actual mobile CSS pixels. */
+body.field-body .field-active-card.field-command-panel,body.field-body .field-active-card.field-command-panel.is-running{background:#172130;border:1px solid #354255;border-radius:16px;padding:14px;box-shadow:none;max-width:430px;width:100%;margin:0 auto 10px;color:#fff}
+body.field-body .field-reference-heading{display:block}
+body.field-body .field-reference-customer{font-size:12px;line-height:1.4;font-weight:650;color:#aeb7c2;margin:0 0 12px;overflow-wrap:anywhere}
+body.field-body .field-reference-heading h2{font-size:21px;line-height:1.2;font-weight:850;letter-spacing:-.025em;color:#fff;margin:0 0 12px}
+body.field-body .field-reference-subtitle{font-size:12px;line-height:1.4;font-weight:650;color:#b4bdc8;margin:0;overflow-wrap:anywhere}
+body.field-body .field-command-time{text-align:center;padding:23px 0 25px}
+body.field-body .field-command-time .field-timer-label{font-size:12px;font-weight:650;color:#b4bdc8;margin:0}
+body.field-body .field-command-time .field-timer{margin:9px 0 0;font-size:clamp(31px,8.2vw,42px);letter-spacing:0;font-weight:850;line-height:1.1;color:#fff}
+body.field-body :is(.field-command-actions,.field-command-register){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}
+body.field-body .field-large-control{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;min-width:0;min-height:73px;padding:10px 5px;background:#283849;color:#fff;border:0;border-radius:8px;font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
+body.field-body .field-large-control strong{font-size:15px;font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+body.field-body .field-large-control svg{width:20px;height:20px;flex:none}
+body.field-body .field-command-actions .field-large-control{min-height:84px;gap:13px}
+body.field-body .field-large-control.field-pause-control{background:#e6b85f;color:#192938}
+body.field-body .field-large-control.field-stop-control{background:#a12f2d;color:#fff}
+body.field-body .field-large-control.field-start-control{background:#185f47;color:#fff}
 body.field-body .field-large-control:active,body.field-body .field-finish-control:active{transform:scale(.985);filter:brightness(1.12)}
-body.field-body .field-finish-control{display:flex;justify-content:center;align-items:center;gap:12px;min-height:78px;padding:14px 10px;margin:14px 0;background:#285c47;color:#fff;border:1px solid #4e9274;border-radius:12px;text-align:center;text-decoration:none}
-body.field-body .field-finish-control span{display:grid;gap:5px}
-body.field-body .field-finish-control strong{font-size:clamp(15px,4vw,21px);line-height:1.2;font-weight:900}
-body.field-body .field-finish-control small{color:#e0f0e8;font-size:12px}
-body.field-body .field-command-extra .field-large-control{min-height:61px;flex-direction:row;gap:7px;background:#1d2b3b}
-body.field-body .field-command-extra .field-large-control strong{font-size:14px}
-body.field-body .field-command-extra .field-large-control svg{width:21px;height:21px}
-body.field-body .field-command-panel .field-job-meta{margin-top:12px}
-@media(min-width:850px){body.field-body .field-command-panel{max-width:740px;margin-inline:auto}body.field-body .field-command-register .field-large-control{min-height:105px}}
-@media(max-width:360px){body.field-body .field-large-control{min-height:86px;gap:7px}body.field-body .field-command-actions .field-large-control{min-height:98px}body.field-body .field-large-control strong{font-size:14px}body.field-body .field-command-time .field-timer{font-size:43px}}
+body.field-body .field-finish-control{display:flex;justify-content:center;align-items:center;min-height:52px;padding:12px 8px;margin:11px 0 0;background:#195e49;color:#fff;border:0;border-radius:8px;text-align:center;text-decoration:none;font-size:15px;line-height:1.25;font-weight:900}
+body.field-body .field-reference-extra{max-width:430px;margin:0 auto 18px;color:var(--field-muted)}
+body.field-body .field-reference-extra summary{padding:10px 4px;min-height:44px;font-size:14px;cursor:pointer}
+body.field-body .field-reference-more{display:grid;gap:8px}
+body.field-body .field-reference-more a{display:grid;place-items:center}
+body.field-body .field-reference-more p{font-size:13px;margin:4px 0}
+@media(min-width:500px){body.field-body .field-active-card.field-command-panel,body.field-body .field-active-card.field-command-panel.is-running{padding:17px;max-width:480px}body.field-body .field-reference-extra{max-width:480px}body.field-body .field-large-control{min-height:92px}body.field-body .field-command-actions .field-large-control{min-height:105px}body.field-body .field-large-control strong,body.field-body .field-finish-control{font-size:18px}body.field-body .field-large-control svg{width:25px;height:25px}body.field-body .field-reference-heading h2{font-size:25px}body.field-body .field-reference-subtitle,body.field-body .field-reference-customer,body.field-body .field-command-time .field-timer-label{font-size:15px}body.field-body .field-finish-control{min-height:64px}}
+@media(max-width:360px){body.field-body .field-large-control strong{font-size:14px}body.field-body .field-finish-control{font-size:14px}}

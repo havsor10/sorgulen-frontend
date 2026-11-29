@@ -12,3 +12,6 @@ Durable isolated DB; authoritative registry and migrations; event/outbox and aud
 
 ## Owner-operated field standard (2026-11-29)
 One owner performs both administration and physical work. Prioritize a large total timer, color-coded start/pause/stop and direct two-column registration buttons on the active job. Use exact selected job ID, never silently substitute another job. Completion uses existing server checks. Voice dictation uses the device keyboard, not an audio recording service. Customer portal images are explicitly identified; existing visibility and publish checks remain. No duplicate registration systems. Target 1–3 interactions for frequent actions where practical, preserve offline queues and explicit confirmations for financial or customer-visible changes.
+
+## Approved field reference is binding
+Reproduce the approved visual reference, including title hierarchy, exact visible action labels, two-column tile count/order, colors and relative proportions. Extra features belong outside the card in a collapsed section. Do not add them to the approved panel without explicit approval. Talemelding means device dictation in this implementation, and completion opens the established guarded workflow; do not claim audio recording or automatic completion. Validate actual visual output before claiming parity.

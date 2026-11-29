@@ -341,11 +341,13 @@
     const card = el("activeJobCard");
     const job = state.home?.activeWorkOrder || state.home?.ongoingProject || state.home?.nextWorkOrder;
     const commands = document.querySelector(".field-command-grid");
+    const extra = el("fieldPanelDetails");
     if(commands && card.parentNode===commands.parentNode){
       if(job && ["active","paused"].includes(job.status)) commands.before(card);
       else commands.after(card);
     }
     if (!job) {
+      extra.hidden=true;
       card.className = "field-card field-active-card";
       card.innerHTML = '<p class="field-kicker">Akkurat nå</p><h2 style="margin:5px 0 7px">Ingen aktiv jobb</h2><p style="margin:0;color:var(--field-muted)">Når telefonen ringer kan du opprette eit oppdrag med bare kundenavn.</p><button class="field-primary-action" type="button" data-open="new-job">+ Nytt oppdrag</button>';
       bindDynamic(card);
@@ -354,19 +356,17 @@
 
     const isRunning = job.status === "active";
     const total = currentSeconds(job);
-    const session = currentSessionSeconds(job);
-    const expenses = (job.additionalCosts || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const equipmentAmount = (job.equipment || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const ref=window.SorgulenCaseRef?.label(job)||"";
+    const heading=isRunning?"Pågående oppdrag":job.status==="paused"?"Pauset oppdrag":job.status==="stopped"?"Pågående oppdrag":"Neste oppdrag";
     card.className = "field-card field-active-card field-command-panel" + (isRunning ? " is-running" : "");
     card.innerHTML =
-      '<div class="field-active-top"><div><p class="field-kicker">' + (isRunning ? "Pågående oppdrag" : job.status === "paused" ? "Pauset oppdrag" : job.status === "stopped" ? "Pågående prosjekt" : "Neste oppdrag") + '</p>' +
-      '<h2>' + esc(customerName(job)) + '</h2><p>' + esc(job.serviceName || "Oppdrag") + '</p></div>' +
-      '<span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
-      '<div class="field-case-ref">Sak: ' + esc(window.SorgulenCaseRef?.label(job)||"–") + '</div>' +
-      '<div class="field-command-time"><div class="field-timer-label">Registrert arbeidstid · totalt</div><div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="total">' + fmtDuration(total) + '</div>' +
-      (isRunning ? '<p class="field-session-time">Denne økta: <span data-live-job="' + esc(job._id) + '" data-mode="session">' + fmtDuration(session) + '</span></p>' : "") + '</div>' +
-      window.SorgulenFieldCommandPanel.controls(job) +
-      '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>';
+      '<div class="field-reference-heading"><p class="field-reference-customer">'+esc(customerName(job))+'</p><h2>'+heading+'</h2><p class="field-reference-subtitle">'+esc([ref,job.serviceName||"Oppdrag"].filter(Boolean).join(" · "))+'</p></div>'+
+      '<div class="field-command-time"><div class="field-timer-label">Registrert arbeidstid</div><div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="total">' + fmtDuration(total) + '</div></div>'+
+      window.SorgulenFieldCommandPanel.controls(job);
+    extra.hidden=false;
+    card.after(extra);
+    extra.innerHTML='<summary>Flere funksjoner og oppdragsdetaljer</summary><div class="field-reference-more"><button type="button" class="field-action-secondary" data-open="time" data-job-id="'+esc(job._id)+'">Legg til tid</button><a class="field-action-secondary" href="oppdrag.html?open='+encodeURIComponent(job._id)+'&amp;from=field">Åpne alle detaljer</a><p>Talemelding bruker diktering på tastaturet. Arbeidsbilder åpner bildefanen i kundeportalen. Stopp arbeidsøkta før ferdigstilling.</p></div>';
+    bindDynamic(extra);
     bindDynamic(card);
   }
 

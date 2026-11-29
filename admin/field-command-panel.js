@@ -21,22 +21,22 @@ function controls(job){
  const timer=(action,label,style,symbol)=>'<button type="button" class="field-large-control '+style+'" data-job-action="'+action+'" data-id="'+esc(id)+'">'+icon(symbol)+'<strong>'+label+'</strong></button>';
  const reg=(type,label,symbol,extra="")=>'<button type="button" class="field-large-control field-register-control" data-open="'+type+'" data-job-id="'+esc(id)+'"'+extra+'>'+icon(symbol)+'<strong>'+label+'</strong></button>';
  let primary="";
- if(job.status==="active")primary=timer("pause","PAUSE","field-pause-control","pause")+timer("stop","STOPP ØKT","field-stop-control","stop");
- else if(job.status==="paused")primary=timer("resume","FORTSETT","field-start-control","play")+timer("stop","STOPP ØKT","field-stop-control","stop");
+ if(job.status==="active")primary=timer("pause","PAUSE","field-pause-control","pause")+timer("stop","STOPP","field-stop-control","stop");
+ else if(job.status==="paused")primary=timer("resume","FORTSETT","field-start-control","play")+timer("stop","STOPP","field-stop-control","stop");
  else if(job.status==="stopped")primary=timer("resume","FORTSETT","field-start-control","play")+'<a class="field-large-control field-register-control" href="'+details+'">'+icon("details")+'<strong>Detaljer</strong></a>';
  else if(job.status==="planned")primary=timer("start","START OPPDRAG","field-start-control","play")+'<a class="field-large-control field-register-control" href="'+details+'">'+icon("details")+'<strong>Detaljer</strong></a>';
  else return "";
  // Photo storage already belongs to the customer portal. Do not imply that
  // these are private internal photos; all existing publish guards stay in place.
  const actions=reg("expense","Kvittering","camera",' data-receipt-first="1"')+
- reg("job-note","Dikter notat","mic",' data-dictation="1"')+
+ reg("job-note","Talemelding","mic",' data-dictation="1"')+
  reg("material","Materialer","box")+
- '<a class="field-large-control field-register-control" href="'+photos+'">'+icon("camera")+'<strong>Arbeidsbilder</strong><small>Kundeportal</small></a>'+
+ '<a class="field-large-control field-register-control" href="'+photos+'" aria-label="Arbeidsbilder – kundeportal">'+icon("camera")+'<strong>Arbeidsbilder</strong></a>'+
  reg("equipment","Utstyr","tool")+reg("job-note","Notat","note");
- const finishLabel=["active","paused"].includes(job.status)?"Stopp økta først · åpner oppdraget":"Åpner kontroll og ferdigstilling";
+ const finishLabel=["active","paused"].includes(job.status)?"Stopp økta først. Åpner kontroll av oppdraget.":"Åpner kontroll og ferdigstilling.";
  return '<div class="field-command-actions">'+primary+'</div><div class="field-command-register">'+actions+'</div>'+
- '<a class="field-finish-control" href="'+details+'">'+icon("check")+'<span><strong>FERDIGSTILL OPPDRAG</strong><small>'+finishLabel+'</small></span></a>'+
- '<div class="field-command-extra">'+reg("time","Legg til tid","details")+'<a class="field-large-control field-register-control" href="'+details+'">'+icon("details")+'<strong>Alle detaljer</strong></a></div>';
+ '<a class="field-finish-control" href="'+details+'" aria-label="Ferdigstill oppdrag. '+finishLabel+'">FERDIGSTILL OPPDRAG</a>';
+
 }
 return {controls,icon};
 });
