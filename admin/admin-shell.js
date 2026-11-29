@@ -76,13 +76,13 @@
   ];
   const officeGroups = [
     ["ARBEID",[["control","◫","Arbeidsoversikt","oversikt.html"],["incoming","↘","Må håndteres","oversikt.html#innboks"],["plan","▦","Planlegging","oversikt.html#plan"],["jobs","▤","Oppdrag","oppdrag.html"],["snow","❄","Brøyting","broyting.html?from=field"]]],
-    ["VIRKSOMHET",[["cases","◎","Saksregister","oversikt.html#saker"],["customers","◎","Kunder og salg","oversikt.html#kunder"],["economy","◉","Økonomi","oversikt.html#okonomi"],["inventory","◇","Maskiner og lager","oversikt.html#ressurser"]]],
+    ["VIRKSOMHET",[["cases","◎","Saksregister","oversikt.html#saker"],["control-review","✓","Prosjektkontroll","oversikt.html#kontroll"],["customers","◎","Kunder og salg","oversikt.html#kunder"],["economy","◉","Økonomi","oversikt.html#okonomi"],["inventory","◇","Maskiner og lager","oversikt.html#ressurser"]]],
     ["INNSTILLINGER",[["system","⚙","System og verktøy","oversikt.html#system"]]]
   ];
   const deskGroups=officeContext?officeGroups:fieldDeskGroups;
   const officeParent=({home:"jobs",jobs:"jobs",bookings:"incoming",requests:"incoming",mailbox:"incoming","rental-bookings":"customers",customers:"customers",portal:"customers",invoices:"economy",fiken:"economy",inventory:"inventory",website:"system",notifications:"system",more:"system",autopilot:"system",snow:"snow"})[page]||"system";
   const contextLinks={
-   jobs:[["Aktivt arbeid","hjem.html"],["Alle oppdrag","oppdrag.html"],["Saksregister","oversikt.html#saker"],["Planlegging","oversikt.html#plan"]],
+   jobs:[["Aktivt arbeid","hjem.html"],["Alle oppdrag","oppdrag.html"],["Saksregister","oversikt.html#saker"],["Prosjektkontroll","oversikt.html#kontroll"],["Planlegging","oversikt.html#plan"]],
    incoming:[["Må håndteres","oversikt.html#innboks"],["Bookinger","admin-dashboard.html"],["Prisforespørsler","foresporsler.html"],["Innboks","innboks.html"]],
    customers:[["Kunder og salg","oversikt.html#kunder"],["Kunderegister","kunder.html"],["Kundeportal","kundeportal.html"],["Utleie","utleie-bestillinger.html"]],
    economy:[["Økonomisenter","oversikt.html#okonomi"],["Fakturaer","fakturaer.html"],["Ny faktura","faktura-ny.html"],["Fiken / bank","fiken.html"]],
@@ -137,6 +137,7 @@
       <div class="admin-more-group admin-more-group-primary">
         <p class="admin-more-group-title">Virksomhetsstyring</p>
         <a class="admin-more-link" href="oversikt.html#saker"><span>Saksregister</span><span aria-hidden="true">›</span></a>
+        <a class="admin-more-link" href="oversikt.html#kontroll"><span>Prosjektkontroll</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html"><span>Arbeidsoversikt</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#plan"><span>Planlegging</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#okonomi"><span>Økonomisenter</span><span aria-hidden="true">›</span></a>

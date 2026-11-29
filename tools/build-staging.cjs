@@ -128,6 +128,7 @@ for(const page of ["felt","broyting","oversikt"]){
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v3.html"));
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v4.html"));
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v5.html"));
+fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v5-1.html"));
 // Bust Safari/browser script caches whenever the staging booking code changes.
 // Only the isolated copy is modified; production HTML stays untouched.
 const bookingHash = createHash("sha256")
