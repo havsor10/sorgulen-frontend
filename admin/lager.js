@@ -391,5 +391,5 @@
   category.addEventListener("change", loadItems); lowOnly.addEventListener("change", loadItems);
 
   if (!adminKey()) location.href = "login.html";
-  else loadItems();
+  else {const params=new URLSearchParams(location.search);if(params.get("lowStock")==="1")lowOnly.checked=true;loadItems();const open=params.get("open");if(/^[a-f0-9]{24}$/i.test(open||""))void openDetail(open);}
 })();

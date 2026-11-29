@@ -4,10 +4,10 @@ const path = require("node:path");
 const { PALETTE_FILES, transformCss, paletteCss } = require("./office-theme.cjs");
 const root = path.resolve(__dirname, "..");
 const { execFileSync } = require("node:child_process");
-for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js","admin/office-theme-mode.js","tools/office-theme.cjs","admin/project-control.js"]) {
+for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js","admin/office-theme-mode.js","tools/office-theme.cjs","admin/project-control.js","admin/operations-ledger.js","admin/lager.js"]) {
   execFileSync(process.execPath, ["--check", path.join(root, name)], { stdio: "inherit" });
 }
-execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs","tests/staging-workspace.test.cjs","tests/staging-office-theme.test.cjs","tests/staging-project-control.test.cjs"], { cwd: root, stdio: "inherit" });
+execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs","tests/staging-workspace.test.cjs","tests/staging-office-theme.test.cjs","tests/staging-project-control.test.cjs","tests/staging-operations-ledger.test.cjs"], { cwd: root, stdio: "inherit" });
 
 const out = path.join(root, "staging-dist");
 const TEST_ORIGIN = "https://sorgulen-testmiljo.onrender.com";
@@ -129,6 +129,7 @@ fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidso
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v4.html"));
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v5.html"));
 fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v5-1.html"));
+fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v6.html"));
 // Bust Safari/browser script caches whenever the staging booking code changes.
 // Only the isolated copy is modified; production HTML stays untouched.
 const bookingHash = createHash("sha256")
