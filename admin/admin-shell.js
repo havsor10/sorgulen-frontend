@@ -63,7 +63,7 @@
   document.body.dataset.adminContext = fieldContext ? "field" : "full";
   document.body.dataset.adminSection = page;
   const deskGroups = [
-    ["VIRKSOMHET", [["control","◫","Control Center","oversikt.html"],["home","◷","Mine aktive oppdrag","hjem.html"],["jobs","▤","Oppdrag","oppdrag.html"],["cases","◎","Saksregister","oversikt.html#saker"],["plan","▦","Planlegging","oversikt.html#plan"],["customers","◎","Kunder","kunder.html"]]],
+    ["ARBEID", [["control","◫","Arbeidsoversikt","oversikt.html"],["attention","↘","Må håndteres","oversikt.html#innboks"],["home","◷","Aktivt arbeid","hjem.html"],["plan","▦","Planlegging","oversikt.html#plan"],["jobs","▤","Oppdrag","oppdrag.html"],["cases","◎","Saksregister","oversikt.html#saker"],["customers","◎","Kunder","kunder.html"]]],
     ["DRIFT OG SALG", [["snow","❄","Brøyting","broyting.html"+(fieldContext?"?from=field":"")],["bookings","▣","Bookinger","admin-dashboard.html"],["requests","↘","Prisforespørsler","foresporsler.html"],["rental-bookings","◇","Utleie","utleie-bestillinger.html"],["inventory","▧","Lager","lager.html"],["mailbox","✉","Innboks","innboks.html"]]],
     ["ØKONOMI OG SYSTEM", [["economy","◉","Økonomisenter","oversikt.html#okonomi"],["invoices","▤","Fakturaer","fakturaer.html"],["fiken","◈","Fiken / bank","fiken.html"],["portal","↗","Kundeportal","kundeportal.html"],["website","◫","Nettside / AI","nettside.html"],["more","▥","Statistikk","statistikk.html"],["notifications","⚙","Varslinger","varslinger.html"],["autopilot","✦","Autopilot","autopilot.html"]]]
   ];
@@ -87,7 +87,7 @@
           ${primaryNavItems.map((item) => `<a class="admin-nav-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span>${item.label}</span>${badge(item.key)}</a>`).join("")}
         </nav>
         <div class="admin-header-actions">
-          <a class="admin-quiet-action admin-enterprise-link" href="oversikt.html">Control Center</a>
+          <a class="admin-quiet-action admin-enterprise-link" href="oversikt.html">Arbeidsoversikt</a>
           <a class="admin-quiet-action" href="${modeSwitchHref}" data-admin-mode="${modeSwitchMode}"><span>${modeSwitchLabel}</span></a>
           <button class="admin-quiet-action admin-more-desktop${moreIsActive ? " is-active" : ""}" id="adminMoreDesktopButton" type="button" aria-expanded="false" aria-controls="adminMoreMenu">Mer ${badge("more")}</button>
         </div>
@@ -110,7 +110,7 @@
       <div class="admin-more-group admin-more-group-primary">
         <p class="admin-more-group-title">Virksomhetsstyring</p>
         <a class="admin-more-link" href="oversikt.html#saker"><span>Saksregister</span><span aria-hidden="true">›</span></a>
-        <a class="admin-more-link" href="oversikt.html"><span>Control Center</span><span aria-hidden="true">›</span></a>
+        <a class="admin-more-link" href="oversikt.html"><span>Arbeidsoversikt</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#plan"><span>Planlegging</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#okonomi"><span>Økonomisenter</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link" href="oversikt.html#ressurser"><span>Maskiner og lager</span><span aria-hidden="true">›</span></a>

@@ -185,3 +185,12 @@ html.portal-fullscreen body.admin-app .portal-admin-main{padding:0 0 28px;width:
 html.portal-fullscreen body.admin-app{padding-left:0}
 body[data-admin-redesign] [hidden],body[data-admin-redesign] .hidden{display:none!important}
 .field-case-ref{color:#b4c3d3;font-size:14px;line-height:1.4;overflow-wrap:anywhere;margin:8px 0;font-variant-numeric:tabular-nums}
+
+/* Shared legacy module layout: more usable density, same field contrast and behavior. */
+@media(min-width:1024px){
+html:not(.portal-fullscreen) body.admin-app[data-admin-context="full"] .enterprise-side-group a{min-height:36px;padding:6px 9px}
+html:not(.portal-fullscreen) body.admin-app[data-admin-context="full"] .enterprise-side{gap:12px}
+body.admin-app[data-admin-context="full"] .admin-page-header{margin-bottom:16px}
+body.admin-app[data-admin-context="full"] :is(.admin-main,.work-order-main,.customer-main,.detail-main,.portal-admin-main){padding-top:20px}
+body.admin-app[data-admin-context="full"] .admin-page-header h1{font-size:32px}
+}

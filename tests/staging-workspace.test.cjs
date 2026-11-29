@@ -1,0 +1,8 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),M=require("../admin/enterprise-model.js");
+const day="2026-11-29";
+test("workday distinguishes active from today's plan and upcoming dates, without double counting linked booking",()=>{
+ const w=M.workday({today:day,orders:[{_id:"a",status:"active",jobDate:day},{_id:"b",status:"planned",jobDate:day,bookingId:"b1"},{_id:"c",status:"planned",jobDate:"2026-12-01"},{_id:"d",status:"planned",jobDate:"2026-11-28"},{_id:"e",status:"completed",jobDate:day},{_id:"f",status:"planned",jobDate:"2026-12-20"}],bookings:[{_id:"b1",status:"planned",date:day}],tasks:[{priority:"low"},{priority:"critical"}],invoiceList:[]});
+ assert.equal(w.running.length,1);assert.deepEqual(w.current.map(x=>x.id),["b"]);assert.deepEqual(w.upcoming.map(x=>x.id),["c"]);assert.deepEqual(w.overdue.map(x=>x.id),["d"]);assert.equal(w.tasks[0].priority,"critical");
+});
+test("missing sources do not become zero",()=>{const w=M.workday({today:day,orders:[],bookings:null,tasks:null,invoiceList:null});assert.equal(w.current,null);assert.equal(w.upcoming,null);assert.equal(w.tasks,null);assert.equal(w.finance,null);assert.deepEqual(w.running,[]);});
+test("work-first overview preserves links and isolation",()=>{const j=fs.readFileSync("admin/enterprise.js","utf8"),h=fs.readFileSync("admin/oversikt.html","utf8");assert.match(j,/M\.workday/);assert.match(j,/Må håndteres/);assert.match(j,/Kommende 7 dager/);assert.match(j,/Åpne takstameter/);assert.match(h,/href="#saker"/);assert.match(h,/href="felt.html"/);assert.match(j,/window\.CONFIG\?\.API_BASE_URL!==TEST_API/);});

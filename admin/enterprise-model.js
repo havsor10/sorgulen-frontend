@@ -15,5 +15,19 @@ function jobs(list){return list.filter(x=>x&&!x.trashedAt&&!x.isTest);}
 function calendar(orders,bookings){const linked=new Set(orders.filter(x=>x.bookingId&&!x.trashedAt&&!x.isTest).map(x=>String(x.bookingId?._id||x.bookingId)));return [...jobs(orders).filter(x=>OPEN.has(x.status)&&day(x.jobDate)).map(x=>({id:String(x._id),kind:"job",date:day(x.jobDate),time:"",name:x.customerSnapshot?.name||"Ukjent kunde",service:x.serviceName||"Oppdrag",status:x.status})),...bookings.filter(x=>["planned","pending"].includes(x.status)&&day(x.date)&&!linked.has(String(x._id))).map(x=>({id:String(x._id),kind:"booking",date:day(x.date),time:x.bookingMode==="day"?"":String(x.time||""),name:x.customerName||"Ukjent kunde",service:x.serviceName||"Bestilling",status:x.status}))].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)||a.name.localeCompare(b.name,"no"));}
 function receipts(orders){const out=[];for(const o of jobs(orders))for(const e of (o.additionalCosts||[])){out.push({id:String(e.entryId||""),orderId:String(o._id),name:o.customerSnapshot?.name||"Ukjent kunde",item:e.item||"Innkjøp",date:day(e.occurredAt),amount:ore(e.amount),hasReceipt:!!e.receiptUrl,billable:e.billable!==false});}return out.sort((a,b)=>b.date.localeCompare(a.date));}
 function safePath(value){if(typeof value!=="string")return "";const p=value.replace(/^\/admin\//,"");return /^(hjem|felt|oppdrag|kunder|kunde|foresporsler|admin-dashboard|order-detail|broyting|fakturaer|faktura-detalj|faktura-ny|faktura-rediger|innboks|lager|fiken|utleie-bestillinger|statistikk|nettside|kundeportal|varslinger|autopilot|ai-studio)\.html(?:[?#][^\s<>]*)?$/.test(p)?p:"";}
-return {day,plus,ore,invoices,jobs,calendar,receipts,safePath,OPEN};
+function workday({orders,bookings,tasks,invoiceList,today}){
+ const work=Array.isArray(orders)?jobs(orders):null;
+ const cal=work&&Array.isArray(bookings)?calendar(work,bookings):null;
+ const running=work?work.filter(x=>x.status==="active"||x.status==="paused"):null;
+ const open=work?work.filter(x=>OPEN.has(x.status)):null;
+ const currentIds=new Set((running||[]).map(x=>String(x._id)));
+ const current=cal?cal.filter(x=>x.date===today&&!currentIds.has(x.id)):null;
+ const upcoming=cal?cal.filter(x=>x.date>today&&x.date<=plus(today,7)):null;
+ const overdue=cal?cal.filter(x=>x.date<today&&["planned","pending"].includes(x.status)):null;
+ const priority={critical:0,high:1,medium:2,low:3};
+ const sorted=Array.isArray(tasks)?[...tasks].sort((a,b)=>(priority[a.priority]??4)-(priority[b.priority]??4)):null;
+ const finance=Array.isArray(invoiceList)?invoices(invoiceList,today.slice(0,7),today):null;
+ return {work,running,open,current,upcoming,overdue,tasks:sorted,finance};
+}
+return {day,plus,ore,invoices,jobs,calendar,receipts,safePath,OPEN,workday};
 });

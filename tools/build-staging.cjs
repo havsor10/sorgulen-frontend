@@ -6,7 +6,7 @@ const { execFileSync } = require("node:child_process");
 for (const name of ["booking.js","min-jobb.js","admin/broyting.js","admin/felt.js","admin/admin-shell.js","admin/enterprise.js","admin/enterprise-model.js","admin/case-reference.js"]) {
   execFileSync(process.execPath, ["--check", path.join(root, name)], { stdio: "inherit" });
 }
-execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs"], { cwd: root, stdio: "inherit" });
+execFileSync(process.execPath, ["--test","tests/staging-snow.test.cjs","tests/staging-enterprise.test.cjs","tests/staging-full-admin.test.cjs","tests/staging-case-reference.test.cjs","tests/staging-workspace.test.cjs"], { cwd: root, stdio: "inherit" });
 
 const out = path.join(root, "staging-dist");
 const TEST_ORIGIN = "https://sorgulen-testmiljo.onrender.com";
@@ -73,11 +73,13 @@ copy(root);
 const adminDir=path.join(out,"admin");
 const unifiedCss=fs.readFileSync(path.join(adminDir,"enterprise-unified.css"));
 const uiHash=createHash("sha256").update(unifiedCss).digest("hex").slice(0,12);
+const enterpriseCssHash=createHash("sha256").update(fs.readFileSync(path.join(adminDir,"enterprise.css"))).digest("hex").slice(0,12);
 let adminPageCount=0;
 for(const name of fs.readdirSync(adminDir).filter(n=>n.endsWith(".html"))){
   const file=path.join(adminDir,name);
   let html=fs.readFileSync(file,"utf8");
   const section=name.slice(0,-5);
+  html=html.replace(/href="enterprise\.css(?:\?[^"]*)?"/g,'href="enterprise.css?v='+enterpriseCssHash+'"');
   html=html.replace(/<\/head>/i,'<script src="case-reference.js"></script>\n</head>');
   if(!/<\/head>/i.test(html)||!/<body[\s>]/i.test(html))throw new Error("Invalid admin HTML: "+name);
   html=html.replace(/<body(?=[\s>])/i,'<body data-admin-redesign="'+section+'"');
@@ -101,6 +103,7 @@ console.log("Unified enterprise design applied to",adminPageCount,"admin HTML pa
 for(const page of ["felt","broyting","oversikt"]){
   fs.copyFileSync(path.join(adminDir,page+".html"),path.join(adminDir,page+"-enterprise-20261128.html"));
 }
+fs.copyFileSync(path.join(adminDir,"oversikt.html"),path.join(adminDir,"arbeidsoversikt-v3.html"));
 // Bust Safari/browser script caches whenever the staging booking code changes.
 // Only the isolated copy is modified; production HTML stays untouched.
 const bookingHash = createHash("sha256")
