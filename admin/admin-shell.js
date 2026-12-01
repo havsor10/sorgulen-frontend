@@ -102,6 +102,7 @@
 
       <div class="admin-more-group">
         <p class="admin-more-group-title">Drift</p>
+        <a class="admin-more-link" href="maskinservice-demo.html"><span>Maskinservice (test)</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link${pageClass("snow")}" href="broyting.html"><span>Brøyting</span><span class="admin-more-tail">${badge("snow")}<span aria-hidden="true">›</span></span></a>
         <a class="admin-more-link${pageClass("inventory")}" href="lager.html"><span>Lager</span><span class="admin-more-tail">${badge("inventory")}<span aria-hidden="true">›</span></span></a>
       </div>
