@@ -35,11 +35,17 @@
       border: 1px solid #1e2638;
     }
     .faq-question {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      text-align: left;
+      font: inherit;
       padding: 15px 20px;
       cursor: pointer;
       font-weight: bold;
       color: #12c285;
     }
+    .faq-question:focus-visible { outline: 2px solid #12c285; outline-offset: -3px; }
     .faq-answer {
       display: none;
       padding: 15px 20px;
@@ -139,63 +145,63 @@
   <!-- FAQ -->
   <section class="faq-container">
     <div class="faq-item">
-      <div class="faq-question">Hvordan bestiller jeg en tjeneste?</div>
-      <div class="faq-answer">Brøyting kan bestilles direkte på nettsiden via <a href="booking.html?service=Brøyting">Bestill brøyting</a>. For småjobber, vedlikehold og andre oppdrag sender du bilder og beskrivelse via <a href="prisestimat.html">Få prisestimat</a>, eller kontakter oss på telefon eller e-post.</div>
+      <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-1">Hvordan bestiller jeg en tjeneste?</button>
+      <div class="faq-answer" id="faq-answer-1">Brøyting kan bestilles direkte på nettsiden via <a href="booking.html?service=Brøyting">Bestill brøyting</a>. For småjobber, vedlikehold og andre oppdrag sender du bilder og beskrivelse via <a href="prisestimat.html">Få prisestimat</a>, eller kontakter oss på telefon eller e-post.</div>
     </div>
     <div class="faq-item">
-      <div class="faq-question">Hvilke områder dekker dere?</div>
-      <div class="faq-answer">Vi tilbyr tjenester hovedsakelig i Florø og omegn, men kan vurdere andre områder etter avtale.</div>
+      <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-2">Hvilke områder dekker dere?</button>
+      <div class="faq-answer" id="faq-answer-2">Vi tilbyr tjenester hovedsakelig i Florø og omegn, men kan vurdere andre områder etter avtale.</div>
     </div>
     <div class="faq-item">
-      <div class="faq-question">Hva koster tjenestene deres?</div>
-      <div class="faq-answer">Brøyting koster 350 kr i oppmøte og 650 kr per time etter faktisk tidsbruk. Andre oppdrag prises normalt fra 650 kr per time, og det kan komme tillegg for nødvendig maskinbruk, spesialutstyr, materiell, transport eller bortkjøring. Tillegg opplyses eller avtales før oppstart når det er mulig. For småjobber kan du sende inn bilder og beskrivelse via <a href="prisestimat.html">Få prisestimat</a>.</div>
+      <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-3">Hva koster tjenestene deres?</button>
+      <div class="faq-answer" id="faq-answer-3">Brøyting koster 350 kr i oppmøte og 650 kr per time etter faktisk tidsbruk. Andre oppdrag prises normalt fra 650 kr per time, og det kan komme tillegg for nødvendig maskinbruk, spesialutstyr, materiell, transport eller bortkjøring. Tillegg opplyses eller avtales før oppstart når det er mulig. For småjobber kan du sende inn bilder og beskrivelse via <a href="prisestimat.html">Få prisestimat</a>.</div>
     </div>
     <div class="faq-item">
-      <div class="faq-question">Kan jeg få en fast avtale?</div>
-      <div class="faq-answer">Nei, vi tilbyr ikke faste avtaler. Brøyting kan bestilles som enkeltoppdrag når det er ledig kapasitet. For andre tjenester kan du sende oss en forespørsel om enkeltoppdrag.</div>
+      <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-4">Kan jeg få en fast avtale?</button>
+      <div class="faq-answer" id="faq-answer-4">Nei, vi tilbyr ikke faste avtaler. Brøyting kan bestilles som enkeltoppdrag når det er ledig kapasitet. For andre tjenester kan du sende oss en forespørsel om enkeltoppdrag.</div>
     </div>
 
   <div class="faq-item">
-    <div class="faq-question">Hvem kan hjelpe med småjobber i Florø?</div>
-    <div class="faq-answer">Sørgulen Industriservice tar mindre og varierte oppdrag for private og bedrifter i Florø og Kinn. Eksempler er montering, mindre vedlikehold, rydding, bortkjøring og enkle uteoppdrag. Se <a href="tjenester/smajobber-floro.html">småjobber i Florø</a> eller send inn bilder for prisestimat.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-5">Hvem kan hjelpe med småjobber i Florø?</button>
+    <div class="faq-answer" id="faq-answer-5">Sørgulen Industriservice tar mindre og varierte oppdrag for private og bedrifter i Florø og Kinn. Eksempler er montering, mindre vedlikehold, rydding, bortkjøring og enkle uteoppdrag. Se <a href="tjenester/smajobber-floro.html">småjobber i Florø</a> eller send inn bilder for prisestimat.</div>
   </div>
   <div class="faq-item">
-    <div class="faq-question">Kan dere rense takrenner i Florø?</div>
-    <div class="faq-answer">Ja. Vi tilbyr rens og spyling av takrenner og nedløp. Du kan sende en forespørsel med bilder via <a href="prisestimat.html">Få prisestimat</a>.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-6">Kan dere rense takrenner i Florø?</button>
+    <div class="faq-answer" id="faq-answer-6">Ja. Vi tilbyr rens og spyling av takrenner og nedløp. Du kan sende en forespørsel med bilder via <a href="prisestimat.html">Få prisestimat</a>.</div>
   </div>
   <div class="faq-item">
-    <div class="faq-question">Kan jeg leie verktøy eller utstyr i Florø?</div>
-    <div class="faq-answer">Ja. Tilgjengelig utstyr, priser og informasjon finner du på <a href="utleie/index.html">utleiesiden</a>.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-7">Kan jeg leie verktøy eller utstyr i Florø?</button>
+    <div class="faq-answer" id="faq-answer-7">Ja. Tilgjengelig utstyr, priser og informasjon finner du på <a href="utleie/index.html">utleiesiden</a>.</div>
   </div>
 
   <!-- Ny FAQ om betaling -->
   <div class="faq-item">
-    <div class="faq-question">Hvordan betaler jeg?</div>
-    <div class="faq-answer">Vi tar ingen betaling før oppdraget er ferdig utført. Du kan betale med Vipps, bankoverføring, faktura eller kontant. Kontant betaling må avtales på forhånd – ta kontakt før vi kommer for å utføre oppdraget.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-8">Hvordan betaler jeg?</button>
+    <div class="faq-answer" id="faq-answer-8">Vi tar ingen betaling før oppdraget er ferdig utført. Du kan betale med Vipps, bankoverføring, faktura eller kontant. Kontant betaling må avtales på forhånd – ta kontakt før vi kommer for å utføre oppdraget.</div>
   </div>
 
   <!-- Ny FAQ om betalingsutsettelse / nedbetalingsplan -->
   <div class="faq-item">
-    <div class="faq-question">Avtale om betalingsutsettelse / nedbetalingsplan</div>
-    <div class="faq-answer">Har du behov for betalingsutsettelse eller ønsker du en nedbetalingsplan? Ta kontakt via telefon eller e‑post, så finner vi en løsning som passer dine behov.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-9">Avtale om betalingsutsettelse / nedbetalingsplan</button>
+    <div class="faq-answer" id="faq-answer-9">Har du behov for betalingsutsettelse eller ønsker du en nedbetalingsplan? Ta kontakt via telefon eller e‑post, så finner vi en løsning som passer dine behov.</div>
   </div>
 
   <!-- Ny FAQ om avbestilling / kansellering -->
   <div class="faq-item">
-    <div class="faq-question">Avbestilling / kansellering</div>
-    <div class="faq-answer">Du kan avbestille et oppdrag kostnadsfritt dersom du gir beskjed minimum 24 timer før avtalt tid. Avbestilling nærmere oppdraget kan medføre et gebyr for planlegging og forberedelser.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-10">Avbestilling / kansellering</button>
+    <div class="faq-answer" id="faq-answer-10">Du kan avbestille et oppdrag kostnadsfritt dersom du gir beskjed minimum 24 timer før avtalt tid. Avbestilling nærmere oppdraget kan medføre et gebyr for planlegging og forberedelser.</div>
   </div>
 
   <!-- Ny FAQ om endring av tidspunkt -->
   <div class="faq-item">
-    <div class="faq-question">Hvordan endrer jeg tidspunkt for bestilt tjeneste?</div>
-    <div class="faq-answer">Ønsker du å endre tidspunkt for en bestilling, ta kontakt med oss via chat, telefon eller e‑post så snart som mulig. Vi er fleksible og finner et nytt tidspunkt som passer både deg og oss.</div>
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-11">Hvordan endrer jeg tidspunkt for bestilt tjeneste?</button>
+    <div class="faq-answer" id="faq-answer-11">Ønsker du å endre tidspunkt for en bestilling, ta kontakt med oss via chat, telefon eller e‑post så snart som mulig. Vi er fleksible og finner et nytt tidspunkt som passer både deg og oss.</div>
   </div>
 
   <!-- FAQ om prissetting av oppdrag -->
   <div class="faq-item">
-    <div class="faq-question">Prissetting av oppdrag</div>
-    <div class="faq-answer">
+    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-12">Prissetting av oppdrag</button>
+    <div class="faq-answer" id="faq-answer-12">
       Sørgulen Industriservice legger stor vekt på å tilby rettferdige og nøyaktige priser for begge parter.<br/><br/>
       Dersom prisen ikke er fastsatt før oppdraget starter, benytter våre medarbeidere et egenutviklet taksametersystem spesielt laget for Sørgulen Industriservice sine tjenester. Dette systemet beregner pris basert på standard times- og minuttpris. Når arbeidet er fullført, stoppes taksameteret automatisk, og det genereres en faktura med totalbeløpet for oppdraget.<br/><br/>
       Alle fakturaer blir manuelt kontrollert før utsendelse for å sikre korrekthet. Skulle prisen oppleves som urimelig eller uforholdsmessig, oppfordrer vi kunden til å ta kontakt slik at vi sammen kan finne en løsning som begge parter er fornøyd med.<br/><br/>
@@ -210,7 +216,8 @@
     // FAQ toggle
     document.querySelectorAll('.faq-question').forEach(q => {
       q.addEventListener('click', () => {
-        q.parentElement.classList.toggle('active');
+        const expanded = q.parentElement.classList.toggle('active');
+        q.setAttribute('aria-expanded', String(expanded));
       });
     });
   </script>

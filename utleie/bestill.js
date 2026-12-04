@@ -90,7 +90,7 @@
     el.calendar.className = "rental-info" + (good === true ? " rental-success-status" : good === false ? " rental-error" : "");
   }
   function lockSend() {
-    el.submit.disabled = !available || sending || !product;
+    el.submit.disabled = demoMode || !available || sending || !product || !el.consent.checked;
   }
   function rate() {
     if (!product) return null;
@@ -248,6 +248,7 @@
     updateQuote();
     checkAvailability();
   });
+  el.consent.addEventListener("change", lockSend);
   el.form.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (demoMode || sending || !product) return;
