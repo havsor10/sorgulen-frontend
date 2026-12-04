@@ -96,9 +96,22 @@
       showMessage("Ingen tenester er opne for direkte bestilling. Send gjerne ei prisførespurnad i staden.", "error");
       return;
     }
-    const pre = allowed.find((service) => String(service.key || "") === requestedServiceKey)
-      || allowed.find((service) => String(service.name).trim().toLowerCase() === requestedServiceName)
-      || allowed[0];
+    const pre = requestedServiceName
+      ? allowed.find((service) => (requestedServiceKey && String(service.key || "") === requestedServiceKey)
+        || String(service.name).trim().toLowerCase() === requestedServiceName)
+      : allowed[0];
+    if (!pre) {
+      selectedService = null;
+      serviceSelect.replaceChildren();
+      serviceSelect.disabled = true;
+      bookingDate.disabled = true;
+      submitBtn.disabled = true;
+      slotsWrap.classList.add("hidden");
+      formWrap.classList.add("hidden");
+      bookingTitle.textContent = "Tenesta er ikkje tilgjengeleg";
+      showMessage("Den valde tenesta er ikkje tilgjengeleg for bestilling. Sjå tenestene våre eller kontakt oss.", "error");
+      return;
+    }
     serviceSelect.value = String(pre._id);
     selectedService = pre;
     bookingTitle.textContent = `Bestill ${pre.name}`;

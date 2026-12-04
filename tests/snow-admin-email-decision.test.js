@@ -142,7 +142,7 @@ test("booking page requires unconfirmed-acknowledgment before workday request", 
   assert.match(html, /id="requestAcknowledged" type="checkbox"/);
   assert.match(js, /acknowledgedNonBinding = true/);
   assert.match(js, /Forespørselen er mottatt – IKKE bestilt/);
-  assert.match(html, /booking\.js\?v=20261122-notice1/);
+  assert.match(html, /booking\.js\?v=20261204-service-guard1/);
   assert.match(fs.readFileSync(path.join(__dirname, "../admin/foresporsler.html"), "utf8"),
     /foresporsler\.js\?v=20261122-snowmail1/);
 });

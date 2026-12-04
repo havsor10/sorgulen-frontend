@@ -35,7 +35,7 @@ function createElement(id = "") {
   return result;
 }
 
-function boot(fetch) {
+function boot(fetch, search = "") {
   const ids = [
     "serviceSelect", "bookingDate", "slotsWrap", "slots", "formWrap", "successWrap", "message",
     "submitBooking", "bookingTitle", "customerName", "customerPhone", "customerEmail",
@@ -52,7 +52,7 @@ function boot(fetch) {
   let seed = 0;
   const win = {
     CONFIG: { API_BASE_URL: "https://api.example.test/api" },
-    location: { search: "", href: "" },
+    location: { search, href: "" },
     crypto: { randomUUID: () => "550e8400-e29b-41d4-a716-" + String(++seed).padStart(12, "0") },
   };
   const doc = {
@@ -171,6 +171,34 @@ test("bookable=false skal ikkje gi direkte booking på nettsida", async () => {
 });
 
 test("publisert HTML lastar nye booking-scriptet", () => {
-  assert.match(html, /booking\.js\?v=20261122-notice1/);
+  assert.match(html, /booking\.js\?v=20261204-service-guard1/);
   assert.doesNotMatch(html, /height="34" \/ decoding="async"/);
+});
+
+test("explicit unavailable service never silently selects snow", async () => {
+  for (const requested of ["Dekkskift", "UkjentQA"]) {
+    const calls = [];
+    const { el } = boot(async (url) => {
+      calls.push(url);
+      return mockResponse({ services: [...services, { _id: "inactive", key: "dekkskift", name: "Dekkskift", active: false, bookable: false }] });
+    }, "?service=" + requested);
+    await flush();
+    assert.notEqual(el.bookingTitle.textContent, "Bestill " + services[0].name);
+    assert.equal(el.bookingDate.disabled, true);
+    assert.equal(el.submitBooking.disabled, true);
+    assert.equal(el.formWrap.classList.contains("hidden"), true);
+    assert.match(el.message.textContent, /ikke tilgjengelig|ikkje tilgjengeleg/i);
+    el.bookingDate.emit("change");
+    el.submitBooking.emit("click");
+    await flush();
+    assert.equal(calls.length, 1);
+  }
+});
+test("explicit active service is selected without fallback", async () => {
+  for (const requested of ["Br%C3%B8yting", "Dekkskift"]) {
+    const { el } = boot(async () => mockResponse({ services: [...services, { _id: "s2", key: "dekkskift", name: "Dekkskift", active: true, bookable: true }] }), "?service=" + requested);
+    await flush();
+    assert.equal(el.serviceSelect.value, requested === "Dekkskift" ? "s2" : "s1");
+    assert.equal(el.bookingDate.disabled, false);
+  }
 });
