@@ -18,6 +18,29 @@
   const pathButtons = Array.from(document.querySelectorAll("[data-followup]"));
   const successText = document.getElementById("peSuccessText");
 
+
+  // Explicit service links carry the customer's choice into the existing intake.
+  const serviceChoices = Object.freeze({
+    "diverse-arbeid": "Diverse arbeid",
+    takrennevask: "Takrennevask og rens",
+    dunkvask: "Vask av søppeldunker"
+  });
+  const queryService = new URLSearchParams(window.location?.search || "").get("service") || "";
+  const explicitService = Object.prototype.hasOwnProperty.call(serviceChoices, queryService) ? queryService : "";
+  const explicitServiceLabel = serviceChoices[explicitService] || "";
+  if (explicitServiceLabel) {
+    const label = document.getElementById("peSelectedService");
+    if (label) {
+      label.textContent = "Valgt tjeneste: " + explicitServiceLabel;
+      label.classList.remove("pe-hidden");
+    }
+    document.getElementById("peDesc").maxLength = 2000 - ("Tjeneste: " + explicitServiceLabel + "\n").length;
+  }
+  function descriptionWithService() {
+    const value = document.getElementById("peDesc").value.trim();
+    return explicitServiceLabel ? "Tjeneste: " + explicitServiceLabel + "\n" + value : value;
+  }
+
   let imageData = [];
   let uploadedImageUrls = [];
   let round = 0;
@@ -264,7 +287,7 @@
 
   async function requestQuestions(nextRound) {
     const body = {
-      description: document.getElementById("peDesc").value.trim(),
+      description: descriptionWithService(),
       customerAddress: document.getElementById("peAddress").value.trim(),
       answers: allAnswers(),
       round: nextRound,
@@ -304,11 +327,11 @@
       customerPhone: document.getElementById("pePhone").value.trim(),
       customerEmail: document.getElementById("peEmail").value.trim(),
       customerAddress: document.getElementById("peAddress").value.trim(),
-      description: document.getElementById("peDesc").value.trim(),
+      description: descriptionWithService(),
       website: document.getElementById("peWebsite").value,
       answers: allAnswers(),
-      serviceCategory: category,
-      serviceCategoryLabel: categoryLabel,
+      serviceCategory: explicitService || category,
+      serviceCategoryLabel: explicitServiceLabel || categoryLabel,
       intakeSummary,
       intakeMethod: followUpMode || "questions",
       intakeRounds: followUpMode === "questions" ? round : 0,
