@@ -72,8 +72,17 @@
   function dayOfWeek(iso) {
     return new Date(iso + "T00:00:00Z").getUTCDay();
   }
+  function periodDays() {
+    const start = el.start.value, end = el.end.value;
+    if (!start || !end || start > end) return 0;
+    return Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86400000) + 1;
+  }
   function periodType() {
-    return el.form.querySelector('input[name="periodType"]:checked').value;
+    const days = periodDays();
+    if (days === 1) return "day";
+    if (days === 3 && dayOfWeek(el.start.value) === 5) return "weekend";
+    if (days === 7) return "week";
+    return "other";
   }
   function quantity() {
     return Number(el.quantity.value || 1);
@@ -100,10 +109,10 @@
     return Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : null;
   }
   function updateQuote() {
-    const price = rate();
-    el.quote.textContent = price != null ? currency(price) : "Pris etter avtale";
-    el.quoteNote.textContent = price != null
-      ? "Pris for vald leigepakke. Eventuelle tillegg og utlevering blir avtalt før endeleg stadfesting."
+    const price = datesValid() ? rate() : null;
+    el.quote.textContent = !datesValid() ? "Velg datoer" : price != null ? currency(price) : "Pris etter avtale";
+    el.quoteNote.textContent = !datesValid() ? "Velg fra- og til-dato for å se pris." : price != null
+      ? "Pris for vald periode. Eventuelle tillegg og utlevering blir avtalt før endeleg stadfesting."
       : "Vi avtalar pris og praktiske detaljar før førespurnaden blir stadfesta.";
   }
   function showPrices() {
@@ -139,28 +148,17 @@
     updateQuote();
   }
   function adjustDates() {
-    const type = periodType();
     const start = el.start.value;
-    el.end.readOnly = type !== "other";
-    if (!start) { el.end.value = ""; return; }
-    if (type === "weekend" && dayOfWeek(start) !== 5) {
-      el.start.value = addDays(start, (5 - dayOfWeek(start) + 7) % 7);
-    }
-    if (type === "day") el.end.value = el.start.value;
-    else if (type === "weekend") el.end.value = addDays(el.start.value, 2);
-    else if (type === "week") el.end.value = addDays(el.start.value, 6);
-    else if (!el.end.value || el.end.value < el.start.value) el.end.value = el.start.value;
-    el.end.min = el.start.value;
+    el.end.min = start || osloToday();
+    el.end.max = start ? addDays(start, 59) : addDays(osloToday(), 424);
+    if (start && el.end.value && el.end.value < start) el.end.value = "";
   }
   function datesValid() {
     const start = el.start.value;
     const end = el.end.value;
-    if (!start || !end || start > end || start < osloToday()) return false;
-    const days = Math.round((new Date(end + "T00:00:00Z") - new Date(start + "T00:00:00Z")) / 86400000) + 1;
-    if (days < 1 || days > 60) return false;
-    const type = periodType();
-    return type === "other" || (type === "day" && days === 1) ||
-      (type === "week" && days === 7) || (type === "weekend" && days === 3 && dayOfWeek(start) === 5);
+    if (!start || !end || start > end || start < osloToday() || start > addDays(osloToday(), 365)) return false;
+    const days = periodDays();
+    return days >= 1 && days <= 60;
   }
   async function checkAvailability() {
     if (demoMode) {
@@ -174,6 +172,10 @@
     lockSend();
     setMessage("");
     updateQuote();
+    if (!el.start.value || !el.end.value) {
+      setCalendar("Velg fra- og til-dato for å sjekke kalenderen.");
+      return;
+    }
     if (!datesValid()) {
       setCalendar("Velg gyldige datoer. Du kan forespørre inntil 60 dager om gongen.", false);
       return;
@@ -222,6 +224,7 @@
     el.link.href = String(product.productUrl || "").startsWith("/utleie/") ? product.productUrl : "/utleie/";
     showPrices();
     if (!el.start.value) el.start.value = osloToday();
+    if (!el.end.value) el.end.value = el.start.value;
     adjustDates();
     if (demoMode) {
       el.heading.textContent = "Førehandsvising – " + product.title;
@@ -233,12 +236,6 @@
     checkAvailability();
   }
 
-  el.form.querySelectorAll('input[name="periodType"]').forEach(function (input) {
-    input.addEventListener("change", function () {
-      adjustDates();
-      checkAvailability();
-    });
-  });
   el.start.addEventListener("change", function () {
     adjustDates();
     checkAvailability();
