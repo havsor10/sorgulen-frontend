@@ -30,7 +30,7 @@
       const numbers = String(text || "").replace(/[^0-9]/g, "");
       return numbers ? Number(numbers) : null;
     }
-    const titles = { Dagleie: "day", Helgeleie: "weekend", Ukesleie: "week" };
+    const titles = { Døgnleie: "day", Dagleie: "day" };
     const prices = {};
     page.querySelectorAll(".price-card").forEach(function (card) {
       const key = titles[card.querySelector("small")?.textContent.trim()];
@@ -38,9 +38,9 @@
     });
     const variants = Array.from(page.querySelectorAll(".variant-price-table tbody tr")).map(function (tr, index) {
       const cells = Array.from(tr.querySelectorAll("td"));
-      if (cells.length < 4) return null;
+      if (cells.length < 2) return null;
       return { quantity: index + 1,
-        prices: { day: price(cells[1].textContent), weekend: price(cells[2].textContent), week: price(cells[3].textContent) } };
+        prices: { day: price(cells[1].textContent) } };
     }).filter(Boolean);
     if (variants.length) Object.assign(prices, variants[0].prices);
     const image = page.querySelector(".product-main-image")?.getAttribute("src");
@@ -53,6 +53,8 @@
   }
 
   let product = null;
+  let policy = null;
+  let serverQuote = null;
   let available = false;
   let checking = 0;
   let sending = false;
@@ -69,21 +71,12 @@
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
   }
-  function dayOfWeek(iso) {
-    return new Date(iso + "T00:00:00Z").getUTCDay();
-  }
   function periodDays() {
     const start = el.start.value, end = el.end.value;
     if (!start || !end || start > end) return 0;
-    return Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86400000) + 1;
+    return Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(start + "T00:00:00Z")) / 86400000);
   }
-  function periodType() {
-    const days = periodDays();
-    if (days === 1) return "day";
-    if (days === 3 && dayOfWeek(el.start.value) === 5) return "weekend";
-    if (days === 7) return "week";
-    return "other";
-  }
+  function periodType() { return "overnight"; }
   function quantity() {
     return Number(el.quantity.value || 1);
   }
@@ -99,26 +92,26 @@
     el.calendar.className = "rental-info" + (good === true ? " rental-success-status" : good === false ? " rental-error" : "");
   }
   function lockSend() {
-    el.submit.disabled = !available || sending || !product;
+    el.submit.disabled = demoMode || !available || sending || !product || !el.consent.checked;
   }
   function rate() {
     if (!product) return null;
     const variant = (product.variants || []).find(function (v) { return v.quantity === quantity(); });
     const prices = variant ? variant.prices : product.prices || {};
-    const n = prices[periodType()];
+    const n = prices.day;
     return Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : null;
   }
   function updateQuote() {
-    const price = datesValid() ? rate() : null;
-    el.quote.textContent = !datesValid() ? "Velg datoer" : price != null ? currency(price) : "Pris etter avtale";
-    el.quoteNote.textContent = !datesValid() ? "Velg fra- og til-dato for å se pris." : price != null
-      ? "Pris for vald periode. Eventuelle tillegg og utlevering blir avtalt før endeleg stadfesting."
-      : "Vi avtalar pris og praktiske detaljar før førespurnaden blir stadfesta.";
+    const valid = datesValid(), days = periodDays(), price = rate();
+    const total = demoMode ? (price == null ? null : price * days) : serverQuote?.estimatedPrice;
+    el.quote.textContent = !valid ? "Velg datoer" : !demoMode && !serverQuote ? "Beregner pris" : total == null ? "Pris ikke tilgjengelig" : currency(total);
+    el.quoteNote.textContent = !valid ? "Retur må være minst dagen etter henting." : total == null ? "Pris må avklares før innsending." : days + " leiedøgn" + " × " + currency(demoMode ? price : serverQuote.dailyPrice);
+    byId("rentalHandover").textContent = policy ? "Henting kl. " + policy.handoverTime + " på fra-dato. Retur senest kl. " + policy.handoverTime + " på til-dato." : "";
   }
   function showPrices() {
     el.prices.replaceChildren();
     const prices = product.prices || {};
-    const labels = [["day", "Dagleie"], ["weekend", "Helgeleie"], ["week", "Ukesleie"]];
+    const labels = [["day", "Pris per leiedøgn"]];
     labels.forEach(function (pair) {
       const price = prices[pair[0]];
       if (!(Number(price) > 0)) return;
@@ -149,14 +142,14 @@
   }
   function adjustDates() {
     const start = el.start.value;
-    el.end.min = start || osloToday();
-    el.end.max = start ? addDays(start, 59) : addDays(osloToday(), 424);
-    if (start && el.end.value && el.end.value < start) el.end.value = "";
+    el.end.min = addDays(start || policy?.earliestStart || osloToday(), 1);
+    el.end.max = start ? addDays(start, 60) : addDays(osloToday(), 424);
+    if (start && el.end.value && el.end.value <= start) el.end.value = addDays(start, 1);
   }
   function datesValid() {
     const start = el.start.value;
     const end = el.end.value;
-    if (!start || !end || start > end || start < osloToday() || start > addDays(osloToday(), 365)) return false;
+    if (!start || !end || start >= end || start < (policy?.earliestStart || osloToday()) || start > addDays(policy?.earliestStart || osloToday(), 365)) return false;
     const days = periodDays();
     return days >= 1 && days <= 60;
   }
@@ -169,6 +162,7 @@
     }
     const current = ++checking;
     available = false;
+    serverQuote = null;
     lockSend();
     setMessage("");
     updateQuote();
@@ -190,14 +184,19 @@
       const data = await response.json().catch(function () { return {}; });
       if (current !== checking) return;
       if (!response.ok) throw new Error(data.error || "Kan ikkje kontrollere datoane akkurat no.");
-      available = data.available === true;
-      setCalendar(available
+      if (data.handoverTime !== policy.handoverTime || data.rentalDays !== periodDays()) throw new Error("Pris og dato kunne ikke bekreftes. Oppdater siden.");
+      serverQuote = data;
+      available = data.available === true && Number.isFinite(data.estimatedPrice) && data.estimatedPrice > 0;
+      updateQuote();
+      setCalendar(data.estimatedPrice == null ? "Produktet mangler døgnpris. Kontakt oss." : available
         ? "Utstyret er ledig i kalenderen for vald periode. Førespurnaden må framleis godkjennast."
         : "Utstyret er allereie reservert i heile eller delar av perioden. Vel andre datoar.", available);
       lockSend();
     } catch (error) {
       if (current !== checking) return;
       available = false;
+      serverQuote = null;
+      updateQuote();
       setCalendar(error.message || "Kunne ikkje kontrollere tilgjengelegheit.", false);
       lockSend();
     }
@@ -207,11 +206,14 @@
     if (!/^[a-z0-9-]{1,160}$/.test(slug)) throw new Error("Du må velje eit utleigeprodukt.");
     if (demoMode) {
       product = await demoProductFromPage();
+      policy = { handoverTime: "12:00", earliestStart: osloToday() };
     } else {
       const response = await fetch(API_BASE + "/rentals/" + encodeURIComponent(slug));
       const data = await response.json().catch(function () { return {}; });
       if (!response.ok || !data.product) throw new Error(data.error || "Produktet er ikkje tilgjengeleg.");
       product = data.product;
+      policy = data.rentalPolicy;
+      if (!policy || policy.periodType !== "overnight") throw new Error("Utleiesystemet oppdateres. Prøv igjen senere.");
     }
     el.loading.hidden = true;
     el.layout.hidden = false;
@@ -223,8 +225,10 @@
     if (url.startsWith("/") || /^https:\/\//i.test(url)) el.image.src = url;
     el.link.href = String(product.productUrl || "").startsWith("/utleie/") ? product.productUrl : "/utleie/";
     showPrices();
-    if (!el.start.value) el.start.value = osloToday();
-    if (!el.end.value) el.end.value = el.start.value;
+    el.start.min = policy.earliestStart;
+    el.start.max = addDays(policy.earliestStart, 365);
+    if (!el.start.value || el.start.value < policy.earliestStart) el.start.value = policy.earliestStart;
+    if (!el.end.value) el.end.value = addDays(el.start.value, 1);
     adjustDates();
     if (demoMode) {
       el.heading.textContent = "Førehandsvising – " + product.title;
@@ -245,6 +249,7 @@
     updateQuote();
     checkAvailability();
   });
+  el.consent.addEventListener("change", lockSend);
   el.form.addEventListener("submit", async function (event) {
     event.preventDefault();
     if (demoMode || sending || !product) return;
@@ -264,6 +269,8 @@
       return;
     }
     sending = true;
+    const submittedStart = el.start.value, submittedEnd = el.end.value;
+    el.start.disabled = el.end.disabled = el.quantity.disabled = true;
     lockSend();
     el.submit.textContent = "Sender førespurnad …";
     setMessage("");
@@ -284,13 +291,14 @@
       }
       el.layout.hidden = true;
       el.success.hidden = false;
-      el.successText.textContent = product.title + " · " + el.start.value + " til " + el.end.value +
+      el.successText.textContent = product.title + " · " + submittedStart + " kl. " + data.handoverTime + " til " + submittedEnd + " kl. " + data.handoverTime + " – " + data.rentalDays + " leiedøgn – " + currency(data.estimatedPrice) +
         " · Referanse " + (data.reference || "");
       el.success.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       setMessage(error.message || "Noko gjekk gale. Prøv igjen.");
     } finally {
       sending = false;
+      el.start.disabled = el.end.disabled = el.quantity.disabled = false;
       el.submit.textContent = "Send leieforespørsel";
       lockSend();
     }

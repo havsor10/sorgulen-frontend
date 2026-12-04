@@ -8,12 +8,12 @@
   <title>Bestill utleie | Sørgulen Industriservice</title>
   <meta name="description" content="Velg utleieprodukt, leieperiode og send forespørsel til Sørgulen Industriservice i Florø.">
   <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/utleie/bestill.css?v=20261204-dates">
+  <link rel="stylesheet" href="/utleie/bestill.css?v=20261204-overnight">
   <link rel="stylesheet" href="/maintenance.css">
   <script src="/maintenance.js" defer></script>
   <script src="/config.js" defer></script>
   <script src="/app.js" defer></script>
-  <script src="/utleie/bestill.js?v=20261204-dates" defer></script>
+  <script src="/utleie/bestill.js?v=20261204-overnight" defer></script>
 </head>
 <body>
   <header>
@@ -48,12 +48,13 @@
         <div class="rental-form-top"><span class="rental-step">1</span><div><h2 id="rentalFormTitle">Velg leieperiode</h2><p>Velg selv fra hvilken dato til hvilken dato du trenger utstyret.</p></div></div>
         <form id="rentalForm" novalidate>
           <div class="rental-fields">
-            <label for="rentalStart">Fra dato<input id="rentalStart" type="date" required></label>
-            <label for="rentalEnd">Til dato<input id="rentalEnd" type="date" required></label>
+            <label for="rentalStart">Hentedato (fra)<input id="rentalStart" type="date" required></label>
+            <label for="rentalEnd">Returdato (til)<input id="rentalEnd" type="date" required></label>
             <label for="rentalQuantity" id="rentalQuantityLabel" hidden>Antall driller<select id="rentalQuantity"><option value="1">1 drill</option><option value="2">2 driller</option><option value="3">3 driller</option></select></label>
           </div>
+          <p id="rentalHandover" class="rental-muted" aria-live="polite"></p>
           <div id="rentalCalendarStatus" class="rental-info" aria-live="polite">Velg dato for å se om utstyret er ledig.</div>
-          <div class="rental-summary" aria-live="polite"><span>Veiledende pris for valgt periode</span><strong id="rentalQuote">Velg periode</strong><small id="rentalQuoteNote">Endelig pris og utlevering avtalast før bekreftelse.</small></div>
+          <div class="rental-summary" aria-live="polite"><span>Leiepris for valgt periode</span><strong id="rentalQuote">Velg periode</strong><small id="rentalQuoteNote">Endelig pris og utlevering avtalast før bekreftelse.</small></div>
           <div class="rental-form-top rental-second-step"><span class="rental-step">2</span><div><h2>Dine kontaktopplysninger</h2><p>Vi bruker opplysningene for å følge opp utleien.</p></div></div>
           <div class="rental-fields">
             <label for="rentalCustomerName">Fullt navn<input id="rentalCustomerName" autocomplete="name" maxlength="120" required placeholder="Ditt navn"></label>

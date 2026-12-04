@@ -1,7 +1,7 @@
-// Opt-in isolated browser + real rental routes/MongoDB. No external integrations.
+// Opt-in isolated Chrome + real rental routes/MongoDB. No external integrations.
 const assert=require('node:assert/strict'),path=require('node:path'),{createRequire}=require('node:module');
-const root=path.resolve(__dirname,'..');
-const back=process.env.QA_BACKEND_ROOT||path.resolve(root,'../backend/backend-live');
+const root=process.env.QA_FRONTEND_ROOT||path.resolve(__dirname,'..');
+const back=process.env.QA_BACKEND_ROOT||path.resolve(root,'../release-rental-backend/backend-live');
 const req=createRequire(path.join(back,'package.json'));
 const express=req('express'),mongoose=req('mongoose'),{MongoMemoryReplSet}=req('mongodb-memory-server');
 const {chromium}=require(process.env.QA_PLAYWRIGHT_MODULE||'playwright-core');
@@ -14,7 +14,7 @@ const add=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*86400000).toISOString
 (async()=>{let mongo,server,browser;
 try{
 mongo=await MongoMemoryReplSet.create({replSet:{count:1}});
-await mongoose.connect(mongo.getUri(),{dbName:'qa_free_dates'});
+await mongoose.connect(mongo.getUri(),{dbName:'qa_overnight_dates'});
 const Booking=req('./models/RentalBooking'),Allocation=req('./models/RentalAllocation');
 await Promise.all([Booking.init(),Allocation.init()]);
 const routes=req('./routes/rentals'),app=express();app.use(express.json());
@@ -28,32 +28,46 @@ browser=await chromium.launch({executablePath:process.env.QA_CHROME_PATH||undefi
 const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
 await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
 const page=await ctx.newPage(),slug='gaupen-a1325-varehenger';
+const start=add(osloToday(),3),end=add(start,4);
+const query=(s,e,qty=1)=>new URLSearchParams({startDate:s,endDate:e,periodType:'overnight',quantity:String(qty)});
+const check=async(s,e,product=slug,qty=1)=>await fetch(origin+'/api/rentals/'+product+'/availability?'+query(s,e,qty));
 await page.goto(origin+'/utleie/bestill/'+slug);
 await page.locator('#rentalStart').waitFor({state:'visible'});
-assert.equal(await page.locator('input[name=periodType]').count(),0,'customer must not select a package');
-assert.equal(await page.locator('#rentalEnd').evaluate(e=>e.readOnly),false);
-let start=add(osloToday(),2);while(new Date(start+'T00:00:00Z').getUTCDay()!==6)start=add(start,1);
+assert.equal(await page.locator('input[name=periodType]').count(),0);
 const a=page.locator('#rentalStart'),b=page.locator('#rentalEnd'),quote=page.locator('#rentalQuote');
-const setDates=async(s,e,type,price)=>{await a.fill(s);const response=page.waitForResponse(r=>{const u=new URL(r.url());return u.pathname.endsWith('/availability')&&u.searchParams.get('startDate')===s&&u.searchParams.get('endDate')===e&&u.searchParams.get('periodType')===type;});await b.fill(e);await b.dispatchEvent('change');assert.equal((await response).status(),200);await page.locator('.rental-success-status').waitFor();assert.equal(await a.inputValue(),s);assert.equal(await b.inputValue(),e);assert.match(await quote.innerText(),price);};
-await setDates(start,start,'day',/300/);
-const friday=add(start,-1);
-await setDates(friday,add(friday,2),'weekend',/500/);
-await setDates(start,add(start,6),'week',/800/);
-const end=add(start,2);
-await setDates(start,end,'other',/avtale/i);
-for(const id of ['rentalStart','rentalEnd'])assert.ok(await page.locator('#'+id).evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest('.rental-form-card').getBoundingClientRect();return r.left>=p.left&&r.right<=p.right;}),'date input clipped');
+assert.notEqual(await a.inputValue(),await b.inputValue(),'default must be one overnight, not same calendar day');
+await page.waitForFunction(()=>document.getElementById('rentalHandover').textContent.includes('12:00'));
+assert.match(await page.locator('#rentalHandover').textContent(),/12:00.*12:00/);
+await a.fill(start);
+for(const n of [1,2,3,4,7,60]){
+ const e=add(start,n);
+ await b.fill(e);
+ await page.waitForFunction(expected=>document.getElementById('rentalQuote').textContent.replace(/\s/g,'')===expected,String(n*300)+'kr',{timeout:8000});
+ assert.equal(await a.inputValue(),start);assert.equal(await b.inputValue(),e);
+ assert.match(await page.locator('#rentalQuoteNote').innerText(),new RegExp(n+' leiedøgn'));
+ const r=await check(start,e);assert.equal(r.status,200);const v=await r.json();assert.equal(v.estimatedPrice,n*300);assert.equal(v.rentalDays,n);assert.equal(v.handoverTime,'12:00');
+ console.log('PASS '+n+' nights: '+n*300+' kr');
+}
+for(const e of [start,add(start,-1),add(start,61)])assert.equal((await check(start,e)).status,400);
+const drill=await (await check(start,add(start,4),'ryobi-drill-r18dd4',2)).json();assert.equal(drill.estimatedPrice,600);
+await b.fill(end);await page.waitForFunction(()=>document.getElementById('rentalQuote').textContent.replace(/\s/g,'')==='1200kr');
+for(const id of ['rentalStart','rentalEnd'])assert.ok(await page.locator('#'+id).evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest('.rental-fields').getBoundingClientRect();return r.left>=p.left-1&&r.right<=p.right+1;}),'date input clipped');
 await page.locator('#rentalCustomerName').fill('QA Fiktiv');await page.locator('#rentalPhone').fill('00000000');await page.locator('#rentalEmail').fill('qa@example.invalid');await page.locator('#rentalConsent').check();
 const response=page.waitForResponse(r=>r.url()===origin+'/api/rentals/bookings'&&r.request().method()==='POST');
 await page.locator('#rentalSubmit').click();const res=await response;assert.equal(res.status(),201,await res.text());const body=await res.json();
+assert.equal(body.estimatedPrice,1200);assert.equal(body.rentalDays,4);assert.equal(body.handoverTime,'12:00');
 await page.locator('#rentalSuccess').waitFor({state:'visible'});
-const adminHeaders={'x-admin-key':process.env.ADMIN_KEY,'Content-Type':'application/json'};
-const list=await fetch(origin+'/api/admin/rentals/bookings',{headers:adminHeaders});assert.equal(list.status,200);const saved=(await list.json()).bookings.find(x=>x._id===body.bookingId);
-assert.equal(saved.startDate,start);assert.equal(saved.endDate,end);assert.equal(saved.periodType,'other');assert.equal(saved.estimatedPrice,null);assert.equal(saved.status,'pending');
-const patch=async status=>fetch(origin+'/api/admin/rentals/bookings/'+body.bookingId,{method:'PATCH',headers:adminHeaders,body:JSON.stringify({status})});
-const confirmed=await patch('confirmed');assert.equal(confirmed.status,200,await confirmed.text());assert.equal(await Allocation.countDocuments({bookingId:body.bookingId}),3);
-const query=new URLSearchParams({startDate:start,endDate:end,periodType:'other',quantity:'1'});
-const check=async()=> (await (await fetch(origin+'/api/rentals/'+slug+'/availability?'+query)).json()).available;
-assert.equal(await check(),false);const cancelled=await patch('cancelled');assert.equal(cancelled.status,200,await cancelled.text());assert.equal(await check(),true);assert.equal(await Allocation.countDocuments({bookingId:body.bookingId}),0);assert.equal(mail.length,3);
-console.log('PASS free dates, automatic existing prices, arbitrary date submission, admin record, confirmation, collision, cancellation, 3 fake emails, mobile layout');
+assert.match(await page.locator('#rentalSuccessText').innerText(),/12:00.*12:00.*4 leiedøgn/);
+const headers={'x-admin-key':process.env.ADMIN_KEY,'Content-Type':'application/json'};
+const list=await fetch(origin+'/api/admin/rentals/bookings',{headers});assert.equal(list.status,200);
+const saved=(await list.json()).bookings.find(x=>x._id===body.bookingId);
+assert.equal(saved.startDate,start);assert.equal(saved.endDate,end);assert.equal(saved.periodType,'overnight');assert.equal(saved.estimatedPrice,1200);assert.equal(saved.dailyPrice,300);assert.equal(saved.rentalDays,4);assert.equal(saved.handoverTime,'12:00');assert.equal(saved.status,'pending');
+const patch=async status=>fetch(origin+'/api/admin/rentals/bookings/'+body.bookingId,{method:'PATCH',headers,body:JSON.stringify({status})});
+const confirmed=await patch('confirmed');assert.equal(confirmed.status,200,await confirmed.text());assert.equal(await Allocation.countDocuments({bookingId:body.bookingId}),4);
+assert.equal((await (await check(start,end)).json()).available,false);
+assert.equal((await (await check(end,add(end,1))).json()).available,true,'return date may start a new rental at handover');
+assert.equal((await (await check(add(start,-1),start)).json()).available,true);
+const cancelled=await patch('cancelled');assert.equal(cancelled.status,200,await cancelled.text());assert.equal((await (await check(start,end)).json()).available,true);assert.equal(await Allocation.countDocuments({bookingId:body.bookingId}),0);assert.equal(mail.length,3);assert.ok(mail.every(x=>x.estimatedPrice===1200&&x.rentalDays===4&&x.handoverTime==='12:00'));
+console.log('PASS real browser, server price, admin, exclusive end-date reservation, cancellation and fake mail');
 }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));await mongoose.disconnect();if(mongo)await mongo.stop();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

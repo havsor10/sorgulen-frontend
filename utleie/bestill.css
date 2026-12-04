@@ -57,3 +57,6 @@
 
 .rental-fields input[type="date"]{display:block;min-width:0;max-width:100%;width:100%;-webkit-min-logical-width:0;}
 .rental-fields input[type="date"]::-webkit-date-and-time-value{min-width:0;text-align:left;}
+
+.rental-fields label{width:100%;box-sizing:border-box;overflow:hidden;}
+.rental-fields input[type="date"]{box-sizing:border-box!important;inline-size:100%!important;max-inline-size:100%!important;min-inline-size:0!important;-webkit-appearance:none;appearance:none;}

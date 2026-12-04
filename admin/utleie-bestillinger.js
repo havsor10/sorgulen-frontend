@@ -98,7 +98,7 @@
         escapeHtml(names[b.status] || b.status) + "</span></div>" +
         '<div class="rental-admin-detail-grid">' +
         row("Leigeperiode", displayDate(b.startDate) + " – " + displayDate(b.endDate)) +
-        row("Leigepakke", ({ day: "Dag", weekend: "Helg", week: "Uke", other: "Etter avtale" })[b.periodType] || b.periodType) +
+        (b.periodType === "overnight" ? row("Leigedøgn", b.rentalDays) + row("Døgnpris", b.dailyPrice == null ? "–" : formatPrice(b.dailyPrice)) : row("Leigepakke", ({ day: "Dag", weekend: "Helg", week: "Uke", other: "Etter avtale" })[b.periodType] || b.periodType)) +
         row("Antal einingar", b.quantity || 1) +
         row("Veiledande pris", amount) +
         row("Kunde", b.customerName || "–") +
