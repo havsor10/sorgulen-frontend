@@ -565,6 +565,7 @@
           '<div class="field-metric"><span>Utgifter førte</span><strong>' + esc(money(ledger.expensesTotal)) + '</strong><small>Inkl. ikkje-fakturerbare utgifter</small></div>' +
           '<div class="field-metric field-metric-total"><span>Sum registrert (anslag)</span><strong data-field-total-price>' + esc(money(projectedTotal(order))) + '</strong><small>Omfattar òg tidlegare fakturerte postar. Ikkje faktura.</small></div>' +
         '</div>' +
+        (order.customerConfirmation ? '<p role="status" class="field-service" data-confirmation-status>' + esc(({sent:"Kundebekreftelse sendt på e-post",failed:"Kundebekreftelse mislyktes",missing_email:"Kundebekreftelse ikke sendt – e-post mangler",unknown:"E-postlevering ikke avklart",sending:"E-postlevering ikke avklart",pending:"Kundebekreftelse venter",not_requested:"Oppdrag opprettet uten e-postbekreftelse"})[order.customerConfirmation.status] || "Ukjent e-poststatus") + '</p>' : "") +
         compactWorkControls(order) +
         addMenuMarkup(order) +
       '</section>' +

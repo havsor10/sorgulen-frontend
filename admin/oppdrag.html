@@ -39,7 +39,7 @@
     </section>
 
     <section id="createWorkOrderSection" class="create-form work-order-create admin-create-panel hidden" data-admin-panel aria-labelledby="createWorkOrderHeading">
-      <div class="admin-create-panel-head"><h2 id="createWorkOrderHeading">Nytt prosjekt</h2><button class="admin-icon-button" type="button" data-admin-close aria-label="Lukk skjema">×</button></div>
+      <div class="admin-create-panel-head"><h2 id="createWorkOrderHeading">Nytt oppdrag</h2><button class="admin-icon-button" type="button" data-admin-close aria-label="Lukk skjema">×</button></div>
       <p class="form-help">Søk i kunderegister, bookinger og forespørsler. Hvis kunden ikke finnes, opprettes én kundepost sammen med prosjektet.</p>
 
       <form id="createWorkOrderForm" class="work-order-form">
@@ -53,7 +53,7 @@
 
           <div class="form-field">
             <label for="serviceName">Oppdrag / tjeneste</label>
-            <input id="serviceName" type="text" list="serviceSuggestions" maxlength="120" placeholder="For eksempel hagearbeid" required>
+            <input id="serviceName" type="text" list="serviceSuggestions" maxlength="120" placeholder="Skriv et hvilket som helst oppdrag" required>
             <datalist id="serviceSuggestions">
               <option value="Brøyting"></option>
               <option value="Dekkskift"></option>
@@ -99,11 +99,13 @@
           </div>
 
           <div class="form-field full-width-field">
-            <label for="workOrderNotes">Notater</label>
+            <label for="workOrderNotes">Interne notater (sendes ikke til kunden)</label>
             <textarea id="workOrderNotes" rows="3" maxlength="5000" placeholder="Hva skal utføres, avtaler, materiell eller annen viktig informasjon"></textarea>
           </div>
         </div>
 
+        <div class="form-field"><label for="customerConfirmationMessage">Melding til kunden (valgfritt)</label><textarea id="customerConfirmationMessage" rows="3" maxlength="2000" placeholder="Praktiske avtaler som kunden skal få på e-post"></textarea></div>
+        <label class="form-help"><input type="checkbox" id="sendCustomerConfirmation" checked> Send automatisk e-postbekreftelse til kunden når oppdraget er lagret</label>
         <button id="createWorkOrderBtn" class="primary-btn work-order-submit" type="submit">Opprett oppdrag</button>
       </form>
     </section>
@@ -170,11 +172,11 @@
   <script src="customer-ledger.js?v=20261101-ledger1"></script>
   <script src="work-order-time.js?v=20261004-audit1"></script>
   <script src="work-order-finance.js?v=20261102-finance1"></script>
-  <script src="oppdrag.js?v=20261102-finance1"></script>
+  <script src="oppdrag.js?v=20261206-confirmation"></script>
   <script src="operations-ui.js?v=20261004-lock2-receipts20261120"></script>
   <script src="inventory-project.js"></script>
   <script src="customer-portal-links.js?v=20261110-fullscreen1"></script>
-  <script src="work-order-field.js?v=20261110-fullscreen2-receipts20261120"></script>
+  <script src="work-order-field.js?v=20261110-fullscreen2-receipts20261120-confirmation20261206"></script>
   <script src="work-order-actionability.js?v=20261003-direct1"></script>
   <script src="work-order-delete.js?v=20261101-ledger1"></script>
 </body>

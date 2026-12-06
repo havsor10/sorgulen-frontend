@@ -390,6 +390,7 @@
     const meta = [job.serviceName || "Oppdrag", job.jobDate || "", STATUS_LABEL[job.status] || job.status].filter(Boolean).join(" · ");
     return '<article class="field-job-card">' +
       '<div class="field-job-card-head"><div><h3>' + esc(customerName(job)) + '</h3><p>' + esc(meta) + '</p></div><span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
+      (job.customerConfirmation && job.customerConfirmation.status !== "not_requested" ? '<p class="field-job-meta">' + esc(({sent:"Kundebekreftelse sendt",missing_email:"E-post mangler – ikke sendt",failed:"E-post mislyktes",unknown:"E-postlevering ikke avklart",sending:"E-postlevering ikke avklart",pending:"E-post venter"})[job.customerConfirmation.status] || "Ukjent e-poststatus") + '</p>' : "") +
       (compact ? "" : '<div class="field-job-meta"><span>' + fmtDuration(currentSeconds(job)) + ' tid</span><span>' + (job.projectNotes || []).length + ' notat</span></div>') +
       '<div class="field-job-card-actions field-job-card-actions-simple">' +
         (primaryAction ? '<button class="primary" type="button" data-job-action="' + primaryAction + '" data-id="' + esc(job._id) + '">' + primaryLabel + '</button>' : "") +
@@ -656,7 +657,7 @@
       body.innerHTML = '<div class="field-form-grid">' + customerPicker(context.customer) +
         '<label class="field-field"><span>Hva gjelder det? <small>valgfritt</small></span><input class="field-input" name="serviceName" maxlength="120" placeholder="F.eks. flytte steinheller"></label>' +
         '<label class="field-field"><span>Kort notat <small>valgfritt</small></span><textarea class="field-textarea" name="notes" maxlength="1000" placeholder="Det du vil huske etter telefonsamtalen"></textarea></label>' +
-        '<p style="margin:0;color:var(--field-muted);font-size:11px">Bare kundenavn er nødvendig. Resten kan fylles inn seinere.</p></div>';
+        '<p style="margin:0;color:var(--field-muted);font-size:11px">Bare kundenavn er nødvendig. Kundebekreftelse sendes når oppdraget er lagret på serveren, hvis kunden har e-post.</p></div>';
       bindCustomerPicker();
     } else if (type === "expense") {
       kicker.textContent = "Innkjøp";
@@ -940,6 +941,7 @@
         const id = operationId("job");
         const payload = {
           operationId: id,
+          sendCustomerConfirmation: true,
           jobDate: osloToday(),
           serviceName,
           hourlyRate: hourlyRate > 0 ? hourlyRate : 650,
@@ -956,7 +958,7 @@
           endpoint: "/admin/work-orders",
           body: payload,
         });
-        successText = "Oppdraget er lagret i køen. Aktiv jobb blei ikkje påvirket.";
+        successText = "Oppdraget er lagret i køen. " + (({sent:"E-postbekreftelse sendt.",missing_email:"Kunden mangler e-post. Ingen bekreftelse sendt.",failed:"E-post mislyktes.",sending:"E-postlevering ikke avklart.",unknown:"E-postlevering ikke avklart.",pending:"E-postbekreftelse venter."})[result?.data?.workOrder?.customerConfirmation?.status] || "E-poststatus ikke bekreftet.");
       } else if (state.modalType === "expense") {
         const jobId = String(data.get("jobId") || "");
         if (!jobId) throw new Error("Velg oppdrag.");

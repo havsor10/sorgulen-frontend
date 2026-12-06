@@ -512,8 +512,15 @@
     }).join("");
   }
 
+  let createAttempt = null;
+  function confirmationText(order) {
+    const status = order?.customerConfirmation?.status;
+    return ({sent:"E-postbekreftelse sendt", failed:"E-postbekreftelse mislyktes", missing_email:"Ikke sendt – kunden mangler gyldig e-postadresse", pending:"E-postbekreftelse venter", sending:"E-postlevering ikke avklart – kontroller før ny sending", unknown:"E-postlevering ikke avklart – kontroller før ny sending", not_requested:"Ingen e-postbekreftelse valgt"})[status] || "Ingen registrert e-postbekreftelse";
+  }
   function clearSelectedCustomer() {
     selectedCustomer = null;
+    customerEmailInput.readOnly = customerPhoneInput.readOnly = customerAddressInput.readOnly = false;
+    customerEmailInput.value = customerPhoneInput.value = customerAddressInput.value = "";
     selectedCustomerInfo.classList.add("hidden");
     selectedCustomerInfo.innerHTML = "";
   }
@@ -533,6 +540,7 @@
 
     if (!serviceNameInput.value.trim() && option.serviceName) serviceNameInput.value = option.serviceName;
     if (option.jobDate) jobDateInput.value = option.jobDate;
+    customerEmailInput.readOnly = customerPhoneInput.readOnly = customerAddressInput.readOnly = true;
     customerEmailInput.value = customer.email || "";
     customerPhoneInput.value = customer.phone || "";
     customerAddressInput.value = customer.address || "";
@@ -556,6 +564,7 @@
   }
 
   function resetCreateForm() {
+    createAttempt = null;
     createForm.reset();
     clearSelectedCustomer();
     customerResults.innerHTML = "";
@@ -575,7 +584,11 @@
       return;
     }
 
+    const sendCustomerConfirmation = document.getElementById("sendCustomerConfirmation").checked;
+    if (sendCustomerConfirmation && !customerEmailInput.value.trim()) { setMessage("Kunden mangler e-post. Legg inn e-post i kunderegisteret eller velg lagring uten e-post.", "error"); return; }
     const payload = {
+      sendCustomerConfirmation,
+      customerMessage: document.getElementById("customerConfirmationMessage").value.trim(),
       customerSourceType: selectedCustomer?.sourceType || "manual",
       customerSourceId: selectedCustomer?.sourceId || null,
       customerId: selectedCustomer?.sourceType === "customer" ? selectedCustomer.sourceId : null,
@@ -588,6 +601,9 @@
       notes: notesInput.value.trim(),
     };
 
+    const signature = JSON.stringify(payload);
+    if (createAttempt?.signature !== signature) createAttempt = { signature, id: "job-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) };
+    payload.operationId = createAttempt.id;
     actionInFlight = true;
     createButton.disabled = true;
     createButton.textContent = "Oppretter...";
@@ -600,8 +616,8 @@
       });
       resetCreateForm();
       await loadDashboard(false);
-      setMessage("Oppdraget er opprettet. Kontroller detaljene og trykk START når arbeidet begynner.", "success");
       await openDetails(data.workOrder._id);
+      setMessage("Oppdraget er opprettet. " + confirmationText(data.workOrder) + ".", ["sent","not_requested"].includes(data.workOrder?.customerConfirmation?.status) ? "success" : "error");
     } catch (err) {
       setMessage(err.message || "Kunne ikke opprette oppdrag.", "error");
     } finally {
@@ -827,6 +843,7 @@
         <div><span>Kontakt</span><strong>${escapeHtml(contactParts.join(" · ") || "–")}</strong></div>
         <div><span>Oppdrag</span><strong>${escapeHtml(workOrder.serviceName)}</strong></div>
         <div><span>Dato</span><strong>${escapeHtml(formatDate(workOrder.jobDate))}</strong></div>
+        <div><span>Kundebekreftelse</span><strong>${escapeHtml(confirmationText(workOrder))}</strong></div>
         <div><span>Start</span><strong>${escapeHtml(formatDateTime(workOrder.startedAt))}</strong></div>
         <div><span>Stopp</span><strong>${escapeHtml(formatDateTime(workOrder.stoppedAt))}</strong></div>
         <div><span>Arbeidstid</span><strong data-live-time-id="${escapeHtml(workOrder._id)}">${escapeHtml(formatDuration(seconds))}</strong></div>

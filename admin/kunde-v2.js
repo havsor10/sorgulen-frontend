@@ -234,12 +234,12 @@
         <div class="customer-primary-actions">
           ${primaryProject
             ? `<a class="primary-btn" href="oppdrag.html?open=${encodeURIComponent(primaryProject._id)}${fieldQuerySuffix}">Åpne aktivt oppdrag</a>`
-            : `<a class="primary-btn" href="oppdrag.html?customerId=${encodeURIComponent(customer._id)}${fieldQuerySuffix}">+ Nytt oppdrag</a>`}
+            : ""}
+          <a class="primary-btn" href="oppdrag.html?customerId=${encodeURIComponent(customer._id)}${fieldQuerySuffix}">+ Nytt oppdrag</a>
           <details class="customer-action-more">
             <summary>Mer</summary>
             <div class="customer-action-more-menu">
               <button type="button" data-customer-time="${esc(customer._id)}" data-rate="${esc(rate)}">Registrer arbeid</button>
-              ${primaryProject ? `<a href="oppdrag.html?customerId=${encodeURIComponent(customer._id)}${fieldQuerySuffix}">Nytt oppdrag</a>` : ""}
               ${basis.count ? '<button type="button" data-open-customer-billing>Opprett faktura</button>' : ""}
             </div>
           </details>
