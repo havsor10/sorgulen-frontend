@@ -569,7 +569,7 @@
   function customerPicker(customer = null) {
     state.selectedCustomer = customer || null;
     return '<div class="field-field"><span>Kunde</span>' +
-      '<input id="modalCustomerSearch" class="field-input" name="customerName" autocomplete="off" maxlength="160" placeholder="Skriv kundenavn" value="' + esc(customer?.name || "") + '" required>' +
+      '<input id="modalCustomerSearch" class="field-input" name="customerName" autocomplete="off" maxlength="160" placeholder="Søk eller skriv nytt kundenavn" value="' + esc(customer?.name || "") + '" required>' +
       '<div id="modalSelectedCustomer">' + (customer ? selectedCustomerHtml(customer) : "") + '</div>' +
       '<div id="modalCustomerSuggestions" class="field-customer-suggestions"></div></div>';
   }
@@ -586,12 +586,21 @@
     const suggestions = el("modalCustomerSuggestions");
     const selectedRoot = el("modalSelectedCustomer");
 
+    function syncNewCustomerFields() {
+      const fields = el("fieldNewCustomerFields");
+      if (!fields) return;
+      fields.hidden = Boolean(state.selectedCustomer?._id);
+      fields.style.display = fields.hidden ? "none" : "";
+      if (fields.hidden) fields.querySelectorAll("input").forEach(input => { input.value = ""; });
+    }
+    syncNewCustomerFields();
     function bindClear() {
       const clear = el("clearModalCustomer");
       if (!clear) return;
       clear.onclick = () => {
         state.selectedCustomer = null;
         selectedRoot.innerHTML = "";
+        syncNewCustomerFields();
         input.focus();
       };
     }
@@ -601,6 +610,7 @@
       if (state.selectedCustomer && input.value.trim() !== state.selectedCustomer.name) {
         state.selectedCustomer = null;
         selectedRoot.innerHTML = "";
+        syncNewCustomerFields();
       }
       clearTimeout(state.customerSearchTimer);
       const q = input.value.trim();
@@ -620,6 +630,7 @@
           list = source.filter((customer) => [customer.name, customer.phone, customer.address, customer.city]
             .join(" ").toLowerCase().includes(needle)).slice(0, 8);
         }
+        if (input.value.trim() !== q || state.selectedCustomer?._id) return;
         suggestions.innerHTML = list.map((customer, index) =>
           '<button type="button" data-pick-index="' + index + '"><strong>' + esc(customer.name) + '</strong><span>' +
           esc([customer.phone, customer.address].filter(Boolean).join(" · ") || "Eksisterende kunde") + '</span></button>'
@@ -631,6 +642,7 @@
             input.value = customer.name;
             selectedRoot.innerHTML = selectedCustomerHtml(customer);
             suggestions.innerHTML = "";
+            syncNewCustomerFields();
             bindClear();
           };
         });
@@ -655,6 +667,7 @@
       title.textContent = "Nytt oppdrag";
       save.textContent = "Lagre i kø";
       body.innerHTML = '<div class="field-form-grid">' + customerPicker(context.customer) +
+        '<div id="fieldNewCustomerFields" class="field-form-grid"><p>Ny kunde? Fyll inn navn over. Kunden opprettes sammen med oppdraget.</p><label class="field-field"><span>E-post (for automatisk bekreftelse)</span><input class="field-input" name="customerEmail" type="email" autocomplete="email"></label><label class="field-field"><span>Telefon (valgfritt)</span><input class="field-input" name="customerPhone" type="tel" autocomplete="tel"></label><label class="field-field"><span>Adresse (valgfritt)</span><input class="field-input" name="customerAddress" autocomplete="street-address"></label></div>' +
         '<label class="field-field"><span>Hva gjelder det? <small>valgfritt</small></span><input class="field-input" name="serviceName" maxlength="120" placeholder="F.eks. flytte steinheller"></label>' +
         '<label class="field-field"><span>Kort notat <small>valgfritt</small></span><textarea class="field-textarea" name="notes" maxlength="1000" placeholder="Det du vil huske etter telefonsamtalen"></textarea></label>' +
         '<p style="margin:0;color:var(--field-muted);font-size:11px">Bare kundenavn er nødvendig. Kundebekreftelse sendes når oppdraget er lagret på serveren, hvis kunden har e-post.</p></div>';
@@ -924,8 +937,11 @@
           || "Diverse arbeid";
         const hourlyRate = Number(state.defaultService?.price || 650);
         let resolvedCustomer = state.selectedCustomer;
+        const email = String(data.get("customerEmail") || "").trim();
+        const phone = String(data.get("customerPhone") || "").trim();
+        const address = String(data.get("customerAddress") || "").trim();
 
-        if (!resolvedCustomer?._id && navigator.onLine !== false) {
+        if (!resolvedCustomer?._id && !email && !phone && navigator.onLine !== false) {
           try {
             const lookup = await api("/admin/customers?q=" + encodeURIComponent(name) + "&limit=8");
             const exact = (lookup.customers || []).filter((customer) =>
@@ -949,7 +965,7 @@
           notes: String(data.get("notes") || "").trim(),
           ...(resolvedCustomer?._id
             ? { customerId: resolvedCustomer._id }
-            : { customer: { name } }),
+            : { customer: { name, email, phone, address } }),
         };
         result = await submitMutation({
           id,

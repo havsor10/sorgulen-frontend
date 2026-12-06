@@ -513,6 +513,19 @@
   }
 
   let createAttempt = null;
+  let newCustomerMode = false;
+  function setCustomerMode(isNew, clear = true) {
+    newCustomerMode = isNew;
+    ++customerSearchSequence;
+    window.clearTimeout(customerSearchTimer);
+    if (clear) { clearSelectedCustomer(); customerSearch.value = ""; }
+    customerResults.innerHTML = "";
+    document.getElementById("chooseNewCustomer").setAttribute("aria-pressed", String(isNew));
+    document.getElementById("chooseExistingCustomer").setAttribute("aria-pressed", String(!isNew));
+    document.getElementById("customerNameLabel").textContent = isNew ? "Navn / bedrift" : "Kunde / bedrift";
+    document.getElementById("customerModeHelp").textContent = isNew ? "Ny kunde registreres automatisk sammen med oppdraget. Legg inn e-post for bekreftelse." : "Søk etter en kunde, eller trykk Ny kunde.";
+    customerSearch.placeholder = isNew ? "Skriv fullt kundenavn" : "Søk navn, telefon, e-post eller adresse";
+  }
   function confirmationText(order) {
     const status = order?.customerConfirmation?.status;
     return ({sent:"E-postbekreftelse sendt", failed:"E-postbekreftelse mislyktes", missing_email:"Ikke sendt – kunden mangler gyldig e-postadresse", pending:"E-postbekreftelse venter", sending:"E-postlevering ikke avklart – kontroller før ny sending", unknown:"E-postlevering ikke avklart – kontroller før ny sending", not_requested:"Ingen e-postbekreftelse valgt"})[status] || "Ingen registrert e-postbekreftelse";
@@ -526,6 +539,7 @@
   }
 
   function selectCustomer(option) {
+    setCustomerMode(false, false);
     selectedCustomer = option;
     const customer = option.customer || {};
     customerSearch.value = customer.name || "";
@@ -547,6 +561,7 @@
   }
 
   async function searchCustomers(query = "") {
+    if (newCustomerMode) return;
     const sequence = ++customerSearchSequence;
     try {
       const data = await apiFetch(`/admin/work-orders/customer-options?q=${encodeURIComponent(query)}`);
@@ -566,7 +581,7 @@
   function resetCreateForm() {
     createAttempt = null;
     createForm.reset();
-    clearSelectedCustomer();
+    setCustomerMode(false);
     customerResults.innerHTML = "";
     jobDateInput.value = getOsloDateInputValue();
     ratePreset.value = "650";
@@ -585,7 +600,7 @@
     }
 
     const sendCustomerConfirmation = document.getElementById("sendCustomerConfirmation").checked;
-    if (sendCustomerConfirmation && !customerEmailInput.value.trim()) { setMessage("Kunden mangler e-post. Legg inn e-post i kunderegisteret eller velg lagring uten e-post.", "error"); return; }
+    if (sendCustomerConfirmation && !customerEmailInput.value.trim()) { setMessage("Kunden mangler e-post. Legg inn e-post eller fjern valget om e-postbekreftelse.", "error"); return; }
     const payload = {
       sendCustomerConfirmation,
       customerMessage: document.getElementById("customerConfirmationMessage").value.trim(),
@@ -957,11 +972,15 @@
 
   window.SorgulenOrderBoardReload = () => loadDashboard(false);
 
+  document.getElementById("chooseNewCustomer").addEventListener("click", () => { setCustomerMode(true); customerSearch.focus(); });
+  document.getElementById("chooseExistingCustomer").addEventListener("click", () => { setCustomerMode(false); customerSearch.focus(); });
   customerSearch.addEventListener("focus", () => {
+    if (newCustomerMode) return;
     if (!selectedCustomer && !customerResults.innerHTML) searchCustomers(customerSearch.value.trim());
   });
 
   customerSearch.addEventListener("input", () => {
+    if (newCustomerMode) return;
     if (selectedCustomer && customerSearch.value.trim() !== (selectedCustomer.customer?.name || "")) {
       clearSelectedCustomer();
     }

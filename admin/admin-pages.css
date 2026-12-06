@@ -60,3 +60,5 @@ table.inv-table{width:100%;border-collapse:collapse;font-size:14px}table.inv-tab
   .fd-payment-form { padding:18px; }
   .fd-payment-actions { grid-template-columns:1fr; }
 }
+
+.customer-mode-actions{display:flex;flex-wrap:wrap;gap:8px}.customer-mode-actions button[aria-pressed=true]{border-color:currentColor;font-weight:800}

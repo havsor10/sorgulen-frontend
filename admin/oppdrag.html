@@ -7,7 +7,7 @@
   <title>Admin – Oppdrag / Takstameter | Sørgulen Industriservice</title>
   <link rel="stylesheet" href="admin.css?v=20261028-simple1">
   <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
-  <link rel="stylesheet" href="admin-pages.css">
+  <link rel="stylesheet" href="admin-pages.css?v=20261206-newcustomer">
   <link rel="stylesheet" href="operations.css?v=20260918-unified1">
   <link rel="stylesheet" href="work-order-field.css?v=20261110-portalnav1-receipts20261120">
   <link rel="stylesheet" href="customer-ledger-ui.css?v=20261101-ledger1">
@@ -40,15 +40,22 @@
 
     <section id="createWorkOrderSection" class="create-form work-order-create admin-create-panel hidden" data-admin-panel aria-labelledby="createWorkOrderHeading">
       <div class="admin-create-panel-head"><h2 id="createWorkOrderHeading">Nytt oppdrag</h2><button class="admin-icon-button" type="button" data-admin-close aria-label="Lukk skjema">×</button></div>
-      <p class="form-help">Søk i kunderegister, bookinger og forespørsler. Hvis kunden ikke finnes, opprettes én kundepost sammen med prosjektet.</p>
+      <p class="form-help">Velg eksisterende kunde, eller opprett ny kunde og oppdrag i samme skjema.</p>
 
       <form id="createWorkOrderForm" class="work-order-form">
         <div class="work-order-form-grid">
           <div class="form-field customer-search-field full-width-field">
-            <label for="customerSearch">Kunde / bedrift</label>
+            <div class="customer-mode-actions"><button type="button" id="chooseExistingCustomer" class="secondary-btn" aria-pressed="true">Eksisterende kunde</button><button type="button" id="chooseNewCustomer" class="secondary-btn" aria-pressed="false">+ Ny kunde</button></div>
+            <p id="customerModeHelp" class="form-help" role="status">Søk etter en kunde, eller trykk Ny kunde.</p>
+            <label id="customerNameLabel" for="customerSearch">Kunde / bedrift</label>
             <input id="customerSearch" type="search" autocomplete="off" placeholder="Søk navn, telefon, e-post eller adresse" required>
             <div id="customerResults" class="customer-results" role="listbox" aria-label="Kundetreff"></div>
             <div id="selectedCustomerInfo" class="selected-customer hidden"></div>
+          </div>
+          <div id="manualCustomerFields" class="manual-customer-fields full-width-field">
+            <div class="form-field"><label for="customerEmail">E-post</label><input id="customerEmail" type="email" autocomplete="email"></div>
+            <div class="form-field"><label for="customerPhone">Telefon</label><input id="customerPhone" type="tel" autocomplete="tel"></div>
+            <div class="form-field"><label for="customerAddress">Adresse</label><input id="customerAddress" type="text" autocomplete="street-address"></div>
           </div>
 
           <div class="form-field">
@@ -92,11 +99,6 @@
             <input id="fixedPrice" type="number" min="0.01" step="0.01" inputmode="decimal">
           </div>
 
-          <div id="manualCustomerFields" class="manual-customer-fields full-width-field">
-            <div class="form-field"><label for="customerEmail">E-post</label><input id="customerEmail" type="email" autocomplete="email"></div>
-            <div class="form-field"><label for="customerPhone">Telefon</label><input id="customerPhone" type="tel" autocomplete="tel"></div>
-            <div class="form-field"><label for="customerAddress">Adresse</label><input id="customerAddress" type="text" autocomplete="street-address"></div>
-          </div>
 
           <div class="form-field full-width-field">
             <label for="workOrderNotes">Interne notater (sendes ikke til kunden)</label>
@@ -172,7 +174,7 @@
   <script src="customer-ledger.js?v=20261101-ledger1"></script>
   <script src="work-order-time.js?v=20261004-audit1"></script>
   <script src="work-order-finance.js?v=20261102-finance1"></script>
-  <script src="oppdrag.js?v=20261206-confirmation"></script>
+  <script src="oppdrag.js?v=20261206-confirmation-newcustomer"></script>
   <script src="operations-ui.js?v=20261004-lock2-receipts20261120"></script>
   <script src="inventory-project.js"></script>
   <script src="customer-portal-links.js?v=20261110-fullscreen1"></script>
