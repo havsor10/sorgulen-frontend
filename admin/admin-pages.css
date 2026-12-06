@@ -62,3 +62,5 @@ table.inv-table{width:100%;border-collapse:collapse;font-size:14px}table.inv-tab
 }
 
 .customer-mode-actions{display:flex;flex-wrap:wrap;gap:8px}.customer-mode-actions button[aria-pressed=true]{border-color:currentColor;font-weight:800}
+
+#createWorkOrderSection{scroll-margin-top:100px} @media(max-width:760px){#createWorkOrderSection{scroll-margin-top:12px}}

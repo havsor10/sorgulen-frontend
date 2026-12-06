@@ -7,7 +7,7 @@
   <title>Admin – Oppdrag / Takstameter | Sørgulen Industriservice</title>
   <link rel="stylesheet" href="admin.css?v=20261028-simple1">
   <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
-  <link rel="stylesheet" href="admin-pages.css?v=20261206-newcustomer">
+  <link rel="stylesheet" href="admin-pages.css?v=20261206-newcustomer-open2">
   <link rel="stylesheet" href="operations.css?v=20260918-unified1">
   <link rel="stylesheet" href="work-order-field.css?v=20261110-portalnav1-receipts20261120">
   <link rel="stylesheet" href="customer-ledger-ui.css?v=20261101-ledger1">
@@ -21,25 +21,11 @@
     <header class="admin-page-header">
       <div><p class="admin-eyebrow">Arbeidsflate</p><h1>Oppdrag</h1><p>Åpne prosjekter, tidtaking og historikk.</p></div>
       <div class="admin-page-actions">
-        <button class="primary-btn" type="button" data-admin-open="#createWorkOrderSection" aria-expanded="false">+ Nytt oppdrag</button>
+        <button class="primary-btn" type="button" data-admin-open="#createWorkOrderSection" aria-expanded="false" aria-controls="createWorkOrderSection">+ Nytt oppdrag</button>
       </div>
     </header>
-    <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
-    <div id="orderBoardError" class="order-board-error" role="alert" hidden></div>
-    <section id="orderBoardSummary" class="order-board-summary" aria-label="Arbeid og fakturaoversikt"><p>Hentar samla arbeids- og fakturastatus…</p></section>
-
-    <section id="activeWorkOrderSection" class="admin-section" aria-labelledby="activeWorkOrderHeading">
-      <div class="section-heading-row">
-        <div>
-          <p class="section-kicker">Tidtaking</p><h2 id="activeWorkOrderHeading">Pågår nå</h2>
-        </div>
-        <button id="refreshBtn" class="admin-icon-button" type="button" aria-label="Oppdater oppdrag">↻</button>
-      </div>
-      <div id="activeWorkOrderContent" class="active-work-order-content"></div>
-    </section>
-
     <section id="createWorkOrderSection" class="create-form work-order-create admin-create-panel hidden" data-admin-panel aria-labelledby="createWorkOrderHeading">
-      <div class="admin-create-panel-head"><h2 id="createWorkOrderHeading">Nytt oppdrag</h2><button class="admin-icon-button" type="button" data-admin-close aria-label="Lukk skjema">×</button></div>
+      <div class="admin-create-panel-head"><h2 id="createWorkOrderHeading" tabindex="-1">Nytt oppdrag</h2><button class="admin-icon-button" type="button" data-admin-close aria-label="Lukk skjema">×</button></div>
       <p class="form-help">Velg eksisterende kunde, eller opprett ny kunde og oppdrag i samme skjema.</p>
 
       <form id="createWorkOrderForm" class="work-order-form">
@@ -112,6 +98,21 @@
       </form>
     </section>
 
+    <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
+    <div id="orderBoardError" class="order-board-error" role="alert" hidden></div>
+    <section id="orderBoardSummary" class="order-board-summary" aria-label="Arbeid og fakturaoversikt"><p>Hentar samla arbeids- og fakturastatus…</p></section>
+
+    <section id="activeWorkOrderSection" class="admin-section" aria-labelledby="activeWorkOrderHeading">
+      <div class="section-heading-row">
+        <div>
+          <p class="section-kicker">Tidtaking</p><h2 id="activeWorkOrderHeading">Pågår nå</h2>
+        </div>
+        <button id="refreshBtn" class="admin-icon-button" type="button" aria-label="Oppdater oppdrag">↻</button>
+      </div>
+      <div id="activeWorkOrderContent" class="active-work-order-content"></div>
+    </section>
+
+
     <section class="work-history-section admin-section" aria-labelledby="historyHeading">
       <div class="section-heading-row">
         <div>
@@ -174,7 +175,7 @@
   <script src="customer-ledger.js?v=20261101-ledger1"></script>
   <script src="work-order-time.js?v=20261004-audit1"></script>
   <script src="work-order-finance.js?v=20261102-finance1"></script>
-  <script src="oppdrag.js?v=20261206-confirmation-newcustomer"></script>
+  <script src="oppdrag.js?v=20261206-confirmation-newcustomer-open2"></script>
   <script src="operations-ui.js?v=20261004-lock2-receipts20261120"></script>
   <script src="inventory-project.js"></script>
   <script src="customer-portal-links.js?v=20261110-fullscreen1"></script>

@@ -514,6 +514,31 @@
 
   let createAttempt = null;
   let newCustomerMode = false;
+  const createOpener = document.querySelector('[data-admin-open="#createWorkOrderSection"]');
+  const createCloser = createSection.querySelector("[data-admin-close]");
+  function openCreatePanel() {
+    createSection.classList.remove("hidden");
+    createSection.removeAttribute("hidden");
+    createOpener.setAttribute("aria-expanded", "true");
+    // Do not depend on browser scrolling a focused button into view (especially iOS).
+    const heading = document.getElementById("createWorkOrderHeading");
+    heading.focus({ preventScroll: true });
+    createSection.scrollIntoView({ behavior: "auto", block: "start" });
+  }
+  function closeCreatePanel() {
+    createSection.classList.add("hidden");
+    createOpener.setAttribute("aria-expanded", "false");
+    createOpener.focus({ preventScroll: true });
+    createOpener.scrollIntoView({ behavior: "auto", block: "center" });
+  }
+  createOpener.addEventListener("click", event => {
+    event.stopPropagation();
+    openCreatePanel();
+  });
+  createCloser.addEventListener("click", event => {
+    event.stopPropagation();
+    closeCreatePanel();
+  });
   function setCustomerMode(isNew, clear = true) {
     newCustomerMode = isNew;
     ++customerSearchSequence;
@@ -1089,9 +1114,8 @@
         const data = await apiFetch(`/admin/work-orders/customer-options?sourceType=booking&sourceId=${encodeURIComponent(bookingId)}`);
         const option = (data.customerOptions || []).find((candidate) => candidate.sourceType === "booking" && candidate.sourceId === bookingId);
         if (option) {
-          createSection.classList.remove("hidden");
           selectCustomer(option);
-          createSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          openCreatePanel();
           setMessage("Bookingen er hentet inn. Velg riktig timesats og opprett oppdraget.", "success");
         }
       }
@@ -1099,16 +1123,15 @@
       if (requestId) {
         const data = await apiFetch(`/admin/work-orders/customer-options?sourceType=request&sourceId=${encodeURIComponent(requestId)}`);
         const option = (data.customerOptions || [])[0];
-        if (option) { createSection.classList.remove("hidden"); selectCustomer(option); createSection.scrollIntoView({ behavior: "smooth", block: "start" }); setMessage("Prisforespørselen er hentet inn. Kontroller pris og opprett prosjektet.", "success"); }
+        if (option) { selectCustomer(option); openCreatePanel(); setMessage("Prisforespørselen er hentet inn. Kontroller pris og opprett prosjektet.", "success"); }
       }
       const customerId = new URLSearchParams(window.location.search).get("customerId");
       if (customerId) {
         const data = await apiFetch(`/admin/work-orders/customer-options?sourceType=customer&sourceId=${encodeURIComponent(customerId)}`);
         const option = (data.customerOptions || []).find((candidate) => candidate.sourceType === "customer" && candidate.sourceId === customerId);
         if (option) {
-          createSection.classList.remove("hidden");
           selectCustomer(option);
-          createSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          openCreatePanel();
         }
       }
       const openId = new URLSearchParams(window.location.search).get("open");
