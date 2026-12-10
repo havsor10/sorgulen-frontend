@@ -92,3 +92,31 @@
 .snow-approved .section-kicker{color:#78eab6;font-weight:900}
 .snow-accepted-item{border-left:4px solid #4ed59a}
 .snow-accepted-item>div{display:flex;flex-direction:column;gap:7px}
+
+/* Owner shortcut: a separate, visible touch target before the route. */
+.snow-main a.snow-driver-access {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #8293a8;
+  border-radius: 14px;
+  background: #232e3e;
+  color: #f4f7fb;
+  font-size: 1rem;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: none;
+}
+.snow-main a.snow-driver-access:hover,
+.snow-main a.snow-driver-access:active {
+  background: #314158;
+}
+.snow-main a.snow-driver-access:focus-visible {
+  outline: 3px solid #a9cfff;
+  outline-offset: 3px;
+}
