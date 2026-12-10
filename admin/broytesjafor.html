@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Brøytesjåfør · Sørgulen</title>
+  <link rel="stylesheet" href="broytesjafor.css?v=1">
+  <script defer src="../config.js"></script>
+  <script defer src="broytesjafor.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Sørgulen Industriservice</p>
+      <h1>Brøytesjåfør</h1>
+      <p id="driver-date"></p>
+    </header>
+    <p id="driver-sync" class="status" role="status" aria-live="polite">Logg inn med vaktkoden.</p>
+    <p id="driver-message" role="alert" hidden></p>
+    <form id="driver-login" class="card">
+      <label for="driver-code">Vaktkode</label>
+      <input id="driver-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit">Opne brøyterunda</button>
+    </form>
+    <div id="driver-work" hidden>
+      <section class="card" aria-labelledby="route-title">
+        <p class="eyebrow">Dagens runde</p>
+        <h2 id="route-title">Ingen stopp enno</h2>
+        <strong id="driver-name"></strong>
+        <p id="driver-address"></p>
+        <p id="driver-notes"></p>
+        <p id="driver-elapsed" class="elapsed" hidden></p>
+        <a id="driver-nav" class="button secondary" rel="noopener noreferrer" target="_blank" hidden>Opne kart</a>
+        <button id="driver-action" type="button" hidden></button>
+        <p id="driver-count"></p>
+      </section>
+      <section id="driver-enquiries" class="card" aria-labelledby="requests-title" hidden>
+        <h2 id="requests-title">Førespurnader å godkjenne</h2>
+        <div id="driver-request-list"></div>
+      </section>
+      <footer>
+        <button id="driver-retry" class="secondary" type="button">Oppdater / synkroniser</button>
+        <button id="driver-logout" class="secondary" type="button">Logg ut</button>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

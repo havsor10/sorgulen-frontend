@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="nn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Sjåførtilgang – Sørgulen admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
+  <link rel="stylesheet" href="admin-pages.css">
+  <link rel="stylesheet" href="broyting.css?v=20261122-decisions1">
+  <link rel="stylesheet" href="broyte-tilgang.css?v=1">
+</head>
+<body>
+  <div id="adminShell" data-page="snow"></div>
+  <script src="admin-shell.js?v=20261028-simple1"></script>
+  <main class="admin-main snow-main snow-grants">
+    <header>
+      <a class="snow-grants-back" href="broyting.html">← Til brøyteadmin</a>
+      <p class="admin-eyebrow">Vinterdrift</p>
+      <h1>Sjåførtilgang</h1>
+      <p class="snow-muted">Gi ein person tilgang til brøyting for éin dato, utan å dele adminnøkkelen.</p>
+    </header>
+
+    <div id="grantNotice" class="snow-notice" role="status" aria-live="polite" hidden></div>
+    <section class="snow-launch admin-card" aria-labelledby="grantHeading">
+      <h2 id="grantHeading">Gi tilgang</h2>
+      <form id="grantCreate" class="snow-form-grid" autocomplete="off">
+        <label>Dato for runda<input id="grantDate" name="roundDate" type="date" required></label>
+        <label>Namn på sjåfør<input id="grantLabel" name="label" type="text" maxlength="60" required autocomplete="off" placeholder="Til dømes Ola"></label>
+        <button id="grantSubmit" class="snow-primary wide" type="submit">Lag tilgangskode</button>
+      </form>
+    </section>
+
+    <section id="grantSecret" class="snow-launch admin-card" aria-labelledby="grantSecretTitle" hidden>
+      <h2 id="grantSecretTitle">Send kode og lenkje privat</h2>
+      <p>Koden blir berre vist no. Den som får han, kan bruke sjåførtilgangen. Ikkje del adminnøkkelen.</p>
+      <label class="snow-field">Tilgangskode<input id="grantToken" type="text" readonly autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="snow-grants-actions">
+        <button id="grantCopyToken" class="snow-primary" type="button">Kopier koden</button>
+        <button id="grantCopyLink" class="snow-secondary" type="button">Kopier sjåførlenkja</button>
+        <button id="grantHide" class="snow-secondary" type="button">Skjul koden</button>
+      </div>
+      <p class="snow-grants-link"><a id="grantDriverLink" href="broytesjafor.html" rel="noreferrer">Opne sjåførsida</a></p>
+      <p id="grantExpiry" class="snow-muted"></p>
+    </section>
+
+    <section class="snow-launch admin-card" aria-labelledby="grantListTitle">
+      <div class="snow-grants-list-heading">
+        <h2 id="grantListTitle">Tilgangar for vald dato</h2>
+        <button id="grantRefresh" class="snow-secondary" type="button">Oppdater</button>
+      </div>
+      <p id="grantListStatus" class="snow-muted" role="status"></p>
+      <ul id="grantList" class="snow-grants-list"></ul>
+    </section>
+  </main>
+  <script src="../config.js?v=20260904-snow1"></script>
+  <script src="broyte-tilgang.js?v=1"></script>
+</body>
+</html>
