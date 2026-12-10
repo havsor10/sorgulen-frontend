@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
   <link rel="stylesheet" href="admin-pages.css">
-  <link rel="stylesheet" href="broyting.css?v=20261122-decisions1">
+  <link rel="stylesheet" href="broyting.css?v=20261210-driver-access1">
 </head>
 <body>
   <div id="adminShell" data-page="snow"></div>
@@ -20,13 +20,17 @@
         <p class="admin-eyebrow">Vinterdrift</p>
         <h1>Brøytemodus</h1>
         <p id="snowSubline">Én kø. Ett neste steg.</p>
-        <p><a href="broyte-tilgang.html">Gi sjåførtilgang</a></p>
       </div>
       <div class="snow-top-actions">
         <span id="snowConnection" class="snow-connection">Tilkoblet</span>
         <button id="snowRefresh" type="button" class="admin-icon-button" aria-label="Oppdater">↻</button>
       </div>
     </header>
+
+    <a class="snow-driver-access" href="broyte-tilgang.html">
+      <span>Gi sjåførtilgang</span>
+      <span aria-hidden="true">→</span>
+    </a>
 
     <div id="snowNotice" class="snow-notice hidden" role="status" aria-live="polite"></div>
 
