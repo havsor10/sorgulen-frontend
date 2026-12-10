@@ -2,6 +2,7 @@
   "use strict";
 
   const API = (window.CONFIG && window.CONFIG.API_BASE_URL) || "https://sorgulen-backend-2.onrender.com/api";
+  const fieldEntry = new URLSearchParams(location.search).get("from") === "field";
   const ADMIN_KEY = "sorgulen_admin_key";
   const CACHE_KEY = "sorgulen_snow_state_v1";
   const PENDING_KEY = "sorgulen_snow_pending_v1";
@@ -13,7 +14,7 @@
 
   const state = { data: null, knownIds: new Set(), timer: null, poll: null, location: null, flushing: false, searchTimer: null };
   const els = {
-    noRound: $("#noRound"), activeRound: $("#activeRound"), notice: $("#snowNotice"), connection: $("#snowConnection"),
+    noRound: $("#noRound"), activeRound: $("#activeRound"), otherRound: $("#snowOtherRound"), otherRoundDate: $("#snowOtherRoundDate"), notice: $("#snowNotice"), connection: $("#snowConnection"),
     requests: $("#snowRequests"), requestCount: $("#snowRequestCount"), requestList: $("#snowRequestList"), requestMore: $("#snowRequestMore"),
     approved: $("#snowApproved"), approvedCount: $("#snowApprovedCount"), approvedList: $("#snowApprovedList"),
     inbox: $("#snowInbox"), inboxCount: $("#snowInboxCount"), inboxHint: $("#snowInboxHint"),
@@ -76,6 +77,9 @@
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
     const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     return `${map.year}-${map.month}-${map.day}`;
+  }
+  function isOtherFieldRound(round) {
+    return fieldEntry && Boolean(round) && round.roundDate !== today();
   }
   function formatDuration(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -263,11 +267,25 @@
     renderEnquiries(data);
     renderInbox(data);
     state.knownIds = new Set([...(data.queue || []), ...(data.deferred || []), ...(data.done || []), ...(data.activeJob ? [data.activeJob] : [])].map((job) => String(job._id)));
-    if (newWebsite.length) showNotice(`${newWebsite.length} ny ${newWebsite.length === 1 ? "nettbestilling" : "nettbestillinger"} lagt i køen.`, "success", 7000);
+    const otherFieldRound = isOtherFieldRound(data.round);
+    if (newWebsite.length && !otherFieldRound) showNotice(`${newWebsite.length} ny ${newWebsite.length === 1 ? "nettbestilling" : "nettbestillinger"} lagt i køen.`, "success", 7000);
 
     const hasRound = Boolean(data.round);
     els.noRound.classList.toggle("hidden", hasRound);
-    els.activeRound.classList.toggle("hidden", !hasRound);
+    els.activeRound.classList.toggle("hidden", !hasRound || otherFieldRound);
+    els.otherRound.classList.toggle("hidden", !otherFieldRound);
+    if (otherFieldRound) {
+      clearInterval(state.timer);
+      closeModal();
+      els.subline.textContent = "Ingen brøyterunde for i dag";
+      els.otherRoundDate.textContent = data.round.roundDate ? formatDate(data.round.roundDate) : "ukjend dato";
+      els.activeJob.innerHTML = "";
+      els.nextJob.innerHTML = "";
+      els.queue.innerHTML = "";
+      els.deferred.innerHTML = "";
+      els.done.innerHTML = "";
+      return;
+    }
     if (!hasRound) { clearInterval(state.timer); els.subline.textContent = "Én kø. Ett neste steg."; return; }
 
     els.subline.textContent = `${data.round.title || "Brøyterunde"} · ${data.round.roundDate || ""}`;
@@ -636,6 +654,7 @@
   document.addEventListener("click", async (event) => {
     const start = event.target.closest("[data-start-job]");
     if (start) {
+      if (isOtherFieldRound(state.data?.round)) { render(state.data, { fromServer: false }); return; }
       const job = state.data?.nextJob;
       const name = job?.customerSnapshot?.name || "kunden";
       if (!confirm(`Ønsker du å starte en ny arbeidsøkt hos ${name}?`)) return;
@@ -743,7 +762,7 @@
     if (!state.data?.round) return;
     const remaining = Number(state.data.summary?.queued || 0) + Number(state.data.summary?.deferred || 0);
     if (remaining && !confirm(`${remaining} kunder står fortsatt igjen. Avslutte runden likevel?`)) return;
-    try { await api(`/admin/snow/rounds/${encodeURIComponent(state.data.round._id)}/complete`, { method: "POST", body: JSON.stringify({ confirmRemaining: remaining > 0 }) }); showNotice("Brøyterunden er avsluttet.", "success", 3500); await refresh({ quiet: true }); }
+    try { await api(`/admin/snow/rounds/${encodeURIComponent(state.data.round._id)}/complete`, { method: "POST", body: JSON.stringify({ confirmRemaining: remaining > 0, expectedRemaining: remaining }) }); showNotice("Brøyterunden er avsluttet.", "success", 3500); await refresh({ quiet: true }); }
     catch (error) { showNotice(error.message, "error"); }
   });
 

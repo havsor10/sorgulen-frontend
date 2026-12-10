@@ -30,5 +30,5 @@ test("old invoice draft is recognized and corrected without issuing it", () => {
 
 test("published snow page busts stale JS and CSS caches", () => {
   assert.match(page, /broyting\.css\?v=20261122-decisions1/);
-  assert.match(page, /broyting\.js\?v=20261122-decisions1/);
+  assert.match(page, /broyting\.js\?v=20261210-field-date1/);
 });
