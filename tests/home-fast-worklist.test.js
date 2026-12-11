@@ -46,6 +46,7 @@ function startHome(fetch) {
   const dom = createFakeDocument();
   const win = {
     CONFIG: { API_BASE_URL: "https://api.example.test/api" },
+    SorgulenHomeQueue: require("../admin/home-action-queue.js"),
     SorgulenWorkOrderTime: { calculateWorkSeconds: () => 3600, calculateCurrentSessionSeconds: () => 120 },
   };
   vm.runInNewContext(code, {
@@ -108,7 +109,7 @@ test("optional invoice/alert API errors never produce false 'Alt er under kontro
 });
 
 test("new home scripts are cache-busted and legacy full overview remains available", () => {
-  assert.match(html, /hjem\.js\?v=20261117-fast1/);
+  assert.match(html, /hjem\.js\?v=20261211-queue1/);
   assert.match(code, /\/admin\/assistant\/home\?fast=1/);
   assert.match(code, /\/admin\/assistant\/overview/);
   assert.match(code, /homeLoadSequence/);

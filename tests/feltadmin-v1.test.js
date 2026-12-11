@@ -38,8 +38,7 @@ test("quick field job only requires a customer name and does not auto-start", ()
   assert.doesNotMatch(js, /await api\([^\n]+\/action[^\n]+new-job/);
 });
 
-test("Feltadmin has dedicated snow entry ready for Stormmodus", () => {
-  assert.match(html, /data-nav="snow"/);
-  assert.match(html, /Stormmodus bygges her/);
-  assert.match(html, /href="broyting\.html\?from=field"/);
+test("Feltadmin opens today's Brøyting directly without the old placeholder", () => {
+  assert.match(html, /<a[^>]*href="broyting\.html\?from=field"[^>]*>[^\n]*Brøyting/);
+  assert.doesNotMatch(html, /Stormmodus bygges her|Neste byggetrinn|data-view="snow"/);
 });

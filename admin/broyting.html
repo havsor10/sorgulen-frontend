@@ -18,7 +18,7 @@
     <header class="snow-topbar">
       <div>
         <p class="admin-eyebrow">Vinterdrift</p>
-        <h1>Brøytemodus</h1>
+        <h1 id="snowPageTitle">Dagens brøyting</h1>
         <p id="snowSubline">Én kø. Ett neste steg.</p>
       </div>
       <div class="snow-top-actions">
@@ -72,7 +72,7 @@
       <h2>Start brøyterunde</h2>
       <p>Faste kunder og nye brøytebestillinger samles automatisk i samme kø. <strong>Standardpris: 350 kr i oppmøte + arbeidstid.</strong></p>
       <form id="startRoundForm" class="snow-form-grid">
-        <label>Dato<input name="roundDate" type="date" required></label>
+        <label>Dato<input name="roundDate" type="date" aria-describedby="snowRoundDateDisplay" required><small id="snowRoundDateDisplay" class="snow-muted" aria-live="polite"></small></label>
         <label>Standard tid pr. kunde<input name="defaultServiceMinutes" type="number" min="1" max="480" value="15" inputmode="numeric"></label>
         <label>Prismodell<select name="defaultPricingMode"><option value="hybrid">350 kr oppmøte + timepris</option><option value="fixed">Avtalt fastpris (utan tillegg)</option></select></label>
         <label>Standard timepris<input name="defaultHourlyRate" type="number" min="1" step="1" value="650" inputmode="decimal"></label>
@@ -87,7 +87,14 @@
       <p class="section-kicker">Ikkje dagens runde</p>
       <h2 id="snowOtherRoundTitle">Ingen brøyterunde for i dag</h2>
       <p>Den opne runda er frå <strong id="snowOtherRoundDate"></strong>. Ho blir ikkje vist som dagens kø. Oppdrag og fakturagrunnlag er ikkje endra.</p>
-      <a class="snow-secondary" href="broyting.html">Opne den andre runda i brøyteadmin</a>
+      <a id="snowReviewLink" class="snow-secondary hidden">Avklar anna runde</a>
+    </section>
+
+    <section id="snowReviewNotice" class="snow-launch admin-card hidden" aria-labelledby="snowReviewTitle">
+      <p class="section-kicker">Ikkje dagens runde</p>
+      <h2 id="snowReviewTitle">Avklar runda frå <span id="snowReviewDate"></span></h2>
+      <p>Her ser du oppdraga på den valde runda. Ingenting er flytta eller avslutta ved å opne sida.</p>
+      <a class="snow-secondary" href="broyting.html">Til dagens brøyting</a>
     </section>
 
     <div id="activeRound" class="hidden">
@@ -141,7 +148,7 @@
   </div>
 
   <script src="../config.js?v=20260904-snow1"></script>
-  <script src="broyting.js?v=20261210-field-date1"></script>
+  <script src="broyting.js?v=20261211-today-recovery1"></script>
   <script src="broyting-portal.js?v=20260917-min-jobb2"></script>
 </body>
 </html>

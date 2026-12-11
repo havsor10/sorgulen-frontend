@@ -20,6 +20,8 @@
     modalType: "",
     modalContext: {},
     selectedCustomer: null,
+    modalDraftDirty: false,
+    popupReturnFocus: null,
     customerSearchTimer: null,
     syncSummary: { total: 0, pending: 0, error: 0, syncing: 0, items: [] },
   };
@@ -227,9 +229,12 @@
   function openSyncModal() {
     const modal = el("fieldSyncModal");
     if (!modal) return;
+    state.popupReturnFocus = el("fieldSyncBadge");
+    setPopupBackground(true);
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
     renderSyncItems();
+    el("closeFieldSync").focus();
   }
 
   function closeSyncModal() {
@@ -237,6 +242,7 @@
     if (!modal) return;
     modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
+    restorePopupFocus();
   }
 
   function uniqueOpenJobs() {
@@ -298,16 +304,25 @@
     });
   }
 
+  function isImmediateFieldTask(task) {
+    const descriptor = [task.href, task.statusLabel, task.title].join(" ");
+    return task.priority === "critical" && !/faktur|invoice|betal|purring|økonomi/i.test(descriptor);
+  }
+
   function renderPulse() {
-    const node = el("fieldPulse");
     const tasks = actionableTasks();
+    renderActionList(el("fieldUrgent"), tasks.filter(isImmediateFieldTask), true);
+    renderActionList(el("fieldPulse"), tasks.filter((task) => !isImmediateFieldTask(task)), false);
+  }
+
+  function renderActionList(node, tasks, urgent) {
     if (!tasks.length) { node.hidden = true; node.innerHTML = ""; return; }
 
-    const visible = state.actionExpanded ? tasks : tasks.slice(0, 2);
+    const visible = urgent || state.actionExpanded ? tasks : tasks.slice(0, 2);
     node.hidden = false;
     node.innerHTML =
-      '<div class="field-action-queue-head"><div><p class="field-kicker">Viktig nå</p><h2>' + tasks.length + ' ting å ordne</h2></div>' +
-        (tasks.length > 2 ? '<button class="field-text-btn" type="button" data-toggle-field-actions>' + (state.actionExpanded ? "Vis færre" : "Vis alle (" + tasks.length + ")") + '</button>' : '') +
+      '<div class="field-action-queue-head"><div><p class="field-kicker">' + (urgent ? "Viktig nå" : "Oppfølging") + '</p><h2>' + tasks.length + ' ting å ordne</h2></div>' +
+        (!urgent && tasks.length > 2 ? '<button class="field-text-btn" type="button" data-toggle-field-actions>' + (state.actionExpanded ? "Vis færre" : "Vis alle (" + tasks.length + ")") + '</button>' : '') +
       '</div>' +
       '<div class="field-action-queue">' +
         visible.map((task, index) => {
@@ -332,7 +347,7 @@
       button.addEventListener("click", () => {
         const task = visible[Number(button.dataset.overrideTask)];
         const workOrder = taskWorkOrder(task);
-        if (workOrder) openModal("override-work-order", { task, workOrder });
+        if (workOrder) openModal("override-work-order", { task, workOrder }, button);
       });
     });
   }
@@ -375,11 +390,12 @@
       '<h2>' + esc(customerName(job)) + '</h2><p>' + esc(job.serviceName || "Oppdrag") + '</p></div>' +
       '<span class="field-state ' + esc(job.status) + '">' + esc(STATUS_LABEL[job.status] || job.status) + '</span></div>' +
       '<div class="field-timer" data-live-job="' + esc(job._id) + '" data-mode="' + (isRunning ? "session" : "total") + '">' + fmtDuration(isRunning ? session : total) + '</div>' +
-      '<div class="field-timer-label">' + (isRunning ? "Denne arbeidsøkta" : "Registrert arbeidstid") + '</div>' +
+      '<div class="field-timer-label">' + (isRunning ? "Arbeidsøkta pågår" : job.status === "paused" ? "Totalt registrert · arbeidsøkta er pauset" : job.status === "stopped" ? "Totalt registrert · ingen økt går" : "Totalt registrert · ikke startet") + '</div>' +
+      (isRunning ? '<p class="field-timer-total">Totalt på oppdraget: <strong data-live-job="' + esc(job._id) + '" data-mode="total">' + fmtDuration(total) + '</strong></p>' : '') +
       '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>' +
       '<div class="field-main-actions">' + activeActionButtons(job) + '</div>' +
       '<div class="field-quick-row field-quick-row-simple">' +
-        '<button type="button" data-field-quick-register>+ Registrer på oppdrag</button>' +
+        '<button type="button" data-field-quick-register aria-haspopup="dialog" aria-controls="fieldActionSheet" aria-expanded="false">+ Registrer på oppdrag</button>' +
       '</div>';
     bindDynamic(card);
   }
@@ -433,11 +449,11 @@
     root.innerHTML = state.customers.length ? state.customers.map(customerCard).join("") : '<div class="field-empty">Ingen kunder funnet.</div>';
     root.querySelectorAll("[data-customer-note]").forEach((button) => button.addEventListener("click", () => {
       const customer = state.customers.find((c) => String(c._id) === button.dataset.customerNote);
-      openModal("customer-note", { customer });
+      openModal("customer-note", { customer }, button);
     }));
     root.querySelectorAll("[data-customer-job]").forEach((button) => button.addEventListener("click", () => {
       const customer = state.customers.find((c) => String(c._id) === button.dataset.customerJob);
-      openModal("new-job", { customer });
+      openModal("new-job", { customer }, button);
     }));
   }
 
@@ -542,18 +558,64 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function showActionSheet() {
-    el("fieldSheetBackdrop").hidden = false;
-    requestAnimationFrame(() => {
-      el("fieldActionSheet").classList.add("is-open");
-      el("fieldActionSheet").setAttribute("aria-hidden", "false");
-    });
+  function setPopupBackground(active) {
+    document.querySelectorAll(".field-topbar, .field-main, .field-nav").forEach((node) => { node.inert = active; });
   }
 
-  function closeActionSheet() {
-    el("fieldActionSheet").classList.remove("is-open");
-    el("fieldActionSheet").setAttribute("aria-hidden", "true");
-    setTimeout(() => { el("fieldSheetBackdrop").hidden = true; }, 180);
+  function restorePopupFocus() {
+    setPopupBackground(false);
+    const previous = state.popupReturnFocus;
+    state.popupReturnFocus = null;
+    (previous?.isConnected ? previous : el("fieldPlusBtn"))?.focus();
+  }
+
+  function showActionSheet(event) {
+    const sheet = el("fieldActionSheet");
+    if (!sheet.hidden) return;
+    state.popupReturnFocus = event?.currentTarget || document.activeElement;
+    state.popupReturnFocus?.setAttribute("aria-expanded", "true");
+    setPopupBackground(true);
+    el("fieldSheetBackdrop").hidden = false;
+    sheet.hidden = false;
+    sheet.classList.add("is-open");
+    el("fieldActionSheetTitle").focus();
+  }
+
+  function closeActionSheet({ restore = true } = {}) {
+    const sheet = el("fieldActionSheet");
+    if (sheet.hidden) return;
+    sheet.classList.remove("is-open");
+    sheet.hidden = true;
+    el("fieldSheetBackdrop").hidden = true;
+    state.popupReturnFocus?.setAttribute("aria-expanded", "false");
+    if (restore) restorePopupFocus();
+  }
+
+  function handlePopupKeys(event) {
+    const sheet = el("fieldActionSheet");
+    const modal = el("fieldModal");
+    const sync = el("fieldSyncModal");
+    const open = !modal.hidden ? modal : !sheet.hidden ? sheet : sync && !sync.hidden ? sync : null;
+    if (!open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (open === modal) dismissModal();
+      else if (open === sheet) closeActionSheet();
+      else closeSyncModal();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const controls = [...open.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, [tabindex]")].filter(
+      (node) => !node.disabled && node.tabIndex >= 0 && !node.closest("[hidden]") && node.getClientRects().length,
+    );
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    const focused = document.activeElement;
+    if (!first) { event.preventDefault(); return; }
+    if (!controls.includes(focused) || (event.shiftKey ? focused === first : focused === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   }
 
   function jobSelect(selectedId = "") {
@@ -598,6 +660,7 @@
       const clear = el("clearModalCustomer");
       if (!clear) return;
       clear.onclick = () => {
+        state.modalDraftDirty = true;
         state.selectedCustomer = null;
         selectedRoot.innerHTML = "";
         syncNewCustomerFields();
@@ -638,6 +701,7 @@
         suggestions.querySelectorAll("[data-pick-index]").forEach((button) => {
           button.onclick = () => {
             const customer = list[Number(button.dataset.pickIndex)];
+            state.modalDraftDirty = true;
             state.selectedCustomer = customer;
             input.value = customer.name;
             selectedRoot.innerHTML = selectedCustomerHtml(customer);
@@ -650,8 +714,11 @@
     });
   }
 
-  function openModal(type, context = {}) {
-    closeActionSheet();
+  function openModal(type, context = {}, trigger = document.activeElement) {
+    if (el("fieldActionSheet").hidden) state.popupReturnFocus = trigger;
+    else closeActionSheet({ restore: false });
+    setPopupBackground(true);
+    state.modalDraftDirty = false;
     state.modalType = type;
     state.modalContext = context || {};
     state.selectedCustomer = context.customer || null;
@@ -761,7 +828,7 @@
 
     el("fieldModal").hidden = false;
     el("fieldModal").setAttribute("aria-hidden", "false");
-    setTimeout(() => body.querySelector("[autofocus]")?.focus(), 60);
+    (body.querySelector("[autofocus]") || title).focus();
   }
 
   function selectedEquipmentRate() {
@@ -882,6 +949,12 @@
     });
   }
 
+  function dismissModal() {
+    if (state.busy) return;
+    if (state.modalDraftDirty && !window.confirm("Registreringen er ikke lagret. Vil du forkaste det du har fylt inn?")) return;
+    closeModal();
+  }
+
   function closeModal() {
     el("fieldModal").hidden = true;
     el("fieldModal").setAttribute("aria-hidden", "true");
@@ -889,6 +962,8 @@
     state.modalContext = {};
     state.selectedCustomer = null;
     el("fieldForm").reset();
+    state.modalDraftDirty = false;
+    restorePopupFocus();
   }
 
   function activeCustomer() {
@@ -1163,7 +1238,7 @@
     root.querySelectorAll("[data-open]").forEach((button) => {
       if (button.dataset.fieldBound) return;
       button.dataset.fieldBound = "1";
-      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || "" }));
+      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || "" }, button));
     });
     root.querySelectorAll("[data-job-action]").forEach((button) => {
       if (button.dataset.fieldBound) return;
@@ -1187,11 +1262,13 @@
 
   document.querySelectorAll("[data-nav]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.nav)));
   el("fieldPlusBtn").addEventListener("click", showActionSheet);
-  el("closeActionSheet").addEventListener("click", closeActionSheet);
-  el("fieldSheetBackdrop").addEventListener("click", closeActionSheet);
-  el("closeFieldModal").addEventListener("click", closeModal);
-  document.querySelectorAll("[data-close-modal]").forEach((node) => node.addEventListener("click", closeModal));
+  el("closeActionSheet").addEventListener("click", () => closeActionSheet());
+  el("fieldSheetBackdrop").addEventListener("click", () => closeActionSheet());
+  el("closeFieldModal").addEventListener("click", dismissModal);
+  document.querySelectorAll("[data-close-modal]").forEach((node) => node.addEventListener("click", dismissModal));
+  document.addEventListener("keydown", handlePopupKeys);
   el("fieldForm").addEventListener("submit", submitFieldForm);
+  for (const event of ["input", "change"]) el("fieldForm").addEventListener(event, () => { state.modalDraftDirty = true; });
   el("refreshFieldBtn").addEventListener("click", async () => {
     await flushOfflineQueue({ refresh: false });
     await loadField(true);

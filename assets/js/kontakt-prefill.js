@@ -1,31 +1,17 @@
-// kontakt-prefill.js
-//
-// Fyller inn standardtekst i kontaktskjemaet basert på URL‑parametere.
-// Hvis siden åpnes med ?utleie=Navn&periode=Dag|Helg|Uke, settes emne og
-// meldingsfeltet automatisk slik at brukeren kun trenger å fylle inn
-// personopplysninger og eventuelle kommentarer.
-(function () {
-  const params = new URLSearchParams(window.location.search);
-  const utleie = params.get('utleie');
-  const periode = params.get('periode') || '';
-  // Finn emnefelt og meldingsfelt. Disse kan ha ulike navn/IDer avhengig av
-  // implementasjonen. Vi prøver flere varianter for bred kompatibilitet.
-  const subjectField = document.querySelector('[name="subject"], #subject, input[name="emne"]');
-  const messageField = document.querySelector('textarea, [name="message"], #message');
-  if (!messageField) return;
-  const header = utleie ? `Utleieforespørsel: ${decodeURIComponent(utleie)}` : 'Utleieforespørsel';
-  const periodLine = periode ? `Periode: ${periode}` : 'Periode: Dag / Helg / Uke';
-  const template = `${header}\n${periodLine}\nNavn:\nTelefon:\nAdresse:\nØnsket hentedato:\nKommentarer:`;
-  if (!messageField.value || messageField.value.trim() === '') {
-    messageField.value = template;
-  }
-  if (subjectField && (!subjectField.value || subjectField.value.trim() === '')) {
-    subjectField.value = header;
-  }
-  // Scroll til skjema om det finnes
-  const form = messageField.closest('form');
-  if (form) {
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    messageField.focus();
+// Keep links from earlier pages useful without a separate contact form.
+(() => {
+  const service = new URLSearchParams(location.search).get("service");
+  const estimate = document.getElementById("contactEstimate");
+  const lead = document.getElementById("contactLead");
+  if (!lead || !estimate) return;
+  const supported = new Set(["Takrennevask og rens", "Vask av søppeldunker", "Diverse arbeid"]);
+  if (supported.has(service)) {
+    lead.textContent = "Du har valgt " + service.toLowerCase() + ". Beskriv jobben i prisestimatet, eller ring oss.";
+    estimate.href = "/prisestimat.html?" + new URLSearchParams({ service }).toString();
+    estimate.textContent = "Be om pris på " + service.toLowerCase();
+  } else if (service === "Utleie") {
+    lead.textContent = "Vil du leie utstyr? Velg produkt og dato i utleiekatalogen, eller ring oss hvis du er usikker.";
+    document.getElementById("contactRental")?.classList.replace("secondary", "primary");
+    estimate.classList.replace("primary", "secondary");
   }
 })();

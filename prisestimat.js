@@ -26,9 +26,40 @@
   let intakeSummary = "";
   let intakeComplete = false;
   let followUpMode = "";
-  let pathStepShown = false;
+  let stage = 1;
+  let sending = false;
+  let questionsUnavailable = false;
+  let lastJob = "";
   const questions = [];
   const answers = new Map();
+  const get = id => document.getElementById(id);
+  const backBtn = get("peBack");
+  const supportedServices = new Set(["Takrennevask og rens", "Vask av søppeldunker", "Diverse arbeid"]);
+  const requestedService = new URLSearchParams(window.location.search).get("service");
+  const service = supportedServices.has(requestedService) ? requestedService : "";
+  if (service) {
+    get("peService").textContent = "Valgt tjeneste: " + service;
+    get("peService").hidden = false;
+  }
+
+  function description() {
+    const entered = get("peDesc").value.trim();
+    return service ? service + ": " + entered : entered;
+  }
+
+  function invalidateQuestions() {
+    round = 0;
+    category = "annet";
+    categoryLabel = "Annet oppdrag";
+    intakeSummary = "";
+    intakeComplete = false;
+    questionsUnavailable = false;
+    questions.length = 0;
+    answers.clear();
+    questionFields.textContent = "";
+    questionsWrap.classList.add("pe-hidden");
+    summaryEl.style.display = "none";
+  }
 
   addBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async (event) => {
@@ -39,6 +70,7 @@
     }
     fileInput.value = "";
     uploadedImageUrls = [];
+    invalidateQuestions();
     renderThumbs();
   });
 
@@ -66,6 +98,7 @@
       remove.addEventListener("click", () => {
         imageData.splice(index, 1);
         uploadedImageUrls = [];
+        invalidateQuestions();
         renderThumbs();
       });
       thumb.append(img, remove);
@@ -90,52 +123,69 @@
       const el = document.getElementById(id);
       el.classList.toggle("active", index + 1 === step);
       el.classList.toggle("done", index + 1 < step);
+      if (index + 1 === step) el.setAttribute("aria-current", "step");
+      else el.removeAttribute("aria-current");
     });
   }
 
-  function showPathChoice() {
-    pathStepShown = true;
-    pathChoice.classList.remove("pe-hidden");
-    updateProgress(2);
-    submitBtn.disabled = !followUpMode;
-    submitBtn.classList.remove("pe-loading");
-    submitBtn.textContent = followUpMode === "questions"
-      ? "Fortsett til spørsmål"
-      : followUpMode === "call_visit"
-        ? "Send forespørsel"
-        : "Velg hvordan du vil fortsette";
-    pathChoice.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  function selectFollowUpMode(mode) {
-    followUpMode = mode;
+  function updateChoice() {
+    const showQuestions = followUpMode === "questions" && questions.length > 0;
+    questionsWrap.classList.toggle("pe-hidden", !showQuestions);
+    summaryEl.style.display = showQuestions && intakeSummary ? "block" : "none";
     pathButtons.forEach((button) => {
-      const selected = button.dataset.followup === mode;
+      const selected = button.dataset.followup === followUpMode;
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
     });
-    submitBtn.disabled = false;
-    submitBtn.textContent = mode === "questions" ? "Fortsett til spørsmål" : "Send forespørsel";
-    clearError();
+    if (stage === 2) {
+      submitBtn.disabled = sending || !followUpMode;
+      submitBtn.textContent = followUpMode === "questions" && round === 0
+        ? "Vis spørsmål"
+        : "Neste: Kontaktopplysninger";
+    }
   }
+
+  function showStage(next) {
+    stage = next;
+    const groups = ["peDescribe", "peClarify", "peContact"];
+    groups.forEach((id, index) => get(id).classList.toggle("pe-hidden", index + 1 !== stage));
+    pathChoice.classList.toggle("pe-hidden", stage !== 2);
+    backBtn.classList.toggle("pe-hidden", stage === 1);
+    submitBtn.classList.remove("pe-loading");
+    submitBtn.disabled = sending;
+    updateProgress(stage);
+    if (stage === 1) submitBtn.textContent = "Neste: Avklar jobben";
+    if (stage === 2) updateChoice();
+    if (stage === 3) {
+      const review = [description(), get("peAddress").value.trim(), get("peTiming").value, imageData.length ? "Vedlegg: " + imageData.length + " bilde(r)" : ""].filter(Boolean);
+      get("peReview").textContent = review.join("\n");
+      submitBtn.textContent = "Send forespørsel";
+    }
+    get(groups[stage - 1] + "Heading").focus();
+  }
+
+  backBtn.addEventListener("click", () => {
+    if (sending || stage < 2) return;
+    clearError();
+    showStage(stage - 1);
+  });
 
   pathButtons.forEach((button) => {
     button.setAttribute("aria-pressed", "false");
-    button.addEventListener("click", () => selectFollowUpMode(button.dataset.followup));
+    button.addEventListener("click", () => {
+      if (sending) return;
+      followUpMode = button.dataset.followup;
+      clearError();
+      updateChoice();
+    });
   });
 
-  function validateBasics() {
-    const required = [
-      ["peDesc", "Beskriv hva du trenger hjelp med."],
-      ["peAddress", "Fyll inn adressen der jobben skal utføres."],
-      ["peTiming", "Velg når du ønsker jobben utført."],
-      ["peName", "Fyll inn navnet ditt."],
-      ["pePhone", "Fyll inn telefonnummeret ditt."]
-    ];
-    for (const [id, message] of required) {
-      if (!document.getElementById(id).value.trim()) {
-        showError(message);
-        document.getElementById(id).focus();
+  function validateFields(fields) {
+    for (const [id, message, checkFormat] of fields) {
+      const field = get(id);
+      if ((message && !field.value.trim()) || (checkFormat && !field.checkValidity())) {
+        showError((field.value.trim() ? "" : message) || field.validationMessage);
+        field.focus();
         return false;
       }
     }
@@ -152,7 +202,7 @@
   }
 
   function allAnswers() {
-    return fixedAnswers().concat(questions.map((q) => ({
+    return fixedAnswers().concat((followUpMode === "questions" ? questions : []).map((q) => ({
       id: q.id,
       type: q.type,
       question: q.question,
@@ -188,8 +238,9 @@
     field.className = "pe-question";
     field.dataset.qid = q.id;
 
-    const label = document.createElement("label");
-    label.innerHTML = "";
+    const isChoice = q.type === "ja_nei" || q.type === "valg";
+    const label = document.createElement(isChoice ? "p" : "label");
+    label.id = "pe-question-label-" + questions.indexOf(q);
     label.textContent = q.question;
     if (q.required !== false) {
       const req = document.createElement("span");
@@ -203,15 +254,21 @@
       const options = q.type === "ja_nei" ? ["Ja", "Nei"] : (Array.isArray(q.options) ? q.options : []);
       const grid = document.createElement("div");
       grid.className = "pe-choice-grid";
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-labelledby", label.id);
       options.forEach((value) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "pe-choice";
         button.textContent = value;
         if (answers.get(q.id) === value) button.classList.add("selected");
+        button.setAttribute("aria-pressed", String(answers.get(q.id) === value));
         button.addEventListener("click", () => {
           answers.set(q.id, value);
-          grid.querySelectorAll(".pe-choice").forEach((item) => item.classList.toggle("selected", item === button));
+          grid.querySelectorAll(".pe-choice").forEach((item) => {
+            item.classList.toggle("selected", item === button);
+            item.setAttribute("aria-pressed", String(item === button));
+          });
           field.querySelector(".pe-question-error")?.remove();
           clearError();
         });
@@ -221,6 +278,8 @@
     } else {
       const input = document.createElement("input");
       input.className = "pe-input";
+      input.id = label.id + "-input";
+      label.htmlFor = input.id;
       input.type = q.type === "tall" ? "number" : "text";
       if (q.type === "tall") {
         input.min = "0";
@@ -264,7 +323,7 @@
 
   async function requestQuestions(nextRound) {
     const body = {
-      description: document.getElementById("peDesc").value.trim(),
+      description: description(),
       customerAddress: document.getElementById("peAddress").value.trim(),
       answers: allAnswers(),
       round: nextRound,
@@ -276,7 +335,9 @@
     const response = await fetch(BACKEND_URL + "/requests/questions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? {signal: AbortSignal.timeout(15000)} : {})
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Kunne ikke kontrollere opplysningene.");
@@ -304,12 +365,12 @@
       customerPhone: document.getElementById("pePhone").value.trim(),
       customerEmail: document.getElementById("peEmail").value.trim(),
       customerAddress: document.getElementById("peAddress").value.trim(),
-      description: document.getElementById("peDesc").value.trim(),
+      description: description(),
       website: document.getElementById("peWebsite").value,
       answers: allAnswers(),
       serviceCategory: category,
       serviceCategoryLabel: categoryLabel,
-      intakeSummary,
+      intakeSummary: followUpMode === "questions" ? intakeSummary : "",
       intakeMethod: followUpMode || "questions",
       intakeRounds: followUpMode === "questions" ? round : 0,
       intakeComplete: followUpMode === "questions" ? (intakeComplete || round >= MAX_ROUNDS) : false
@@ -332,68 +393,88 @@
     }
     document.getElementById("peFormWrap").classList.add("pe-hidden");
     document.getElementById("peSuccess").classList.remove("pe-hidden");
-    document.getElementById("peSuccess").scrollIntoView({ behavior: "smooth", block: "center" });
+    get("peSuccessHeading").focus();
   }
 
   submitBtn.addEventListener("click", async () => {
+    if (sending) return;
     clearError();
-    if (!validateBasics()) return;
 
-    if (!pathStepShown) {
-      showPathChoice();
-      return;
-    }
-    if (!followUpMode) {
-      showError("Velg om du vil svare på noen spørsmål eller bli kontaktet for oppringing/befaring.");
-      pathChoice.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-
-    if (followUpMode === "call_visit") {
-      submitBtn.disabled = true;
-      submitBtn.classList.add("pe-loading");
-      submitBtn.textContent = "Sender forespørsel";
-      try {
-        await sendRequest();
-      } catch (err) {
-        showError(err.message || "Noe gikk galt. Prøv igjen.");
-        submitBtn.disabled = false;
-        submitBtn.classList.remove("pe-loading");
-        submitBtn.textContent = "Send forespørsel";
+    if (stage === 1) {
+      if (!validateFields([
+        ["peDesc", "Beskriv hva du trenger hjelp med."],
+        ["peAddress", "Fyll inn adressen der jobben skal utføres."],
+        ["peTiming", "Velg når du ønsker jobben utført."]
+      ])) return;
+      const currentJob = JSON.stringify([description(), get("peAddress").value.trim(), get("peTiming").value]);
+      if (currentJob !== lastJob) {
+        invalidateQuestions();
+        lastJob = currentJob;
       }
+      showStage(2);
       return;
     }
 
-    if (questions.length && !validateQuestions()) return;
-
-    submitBtn.disabled = true;
-    submitBtn.classList.add("pe-loading");
-    submitBtn.textContent = round === 0 ? "Finner riktige spørsmål" : "Kontrollerer svar";
-
-    try {
-      if (round < MAX_ROUNDS) {
+    if (stage === 2) {
+      if (!followUpMode) return;
+      if (followUpMode === "call_visit") {
+        showStage(3);
+        return;
+      }
+      if (round >= MAX_ROUNDS) {
+        if (questions.length && !validateQuestions()) return;
+        intakeComplete = true;
+        showStage(3);
+        return;
+      }
+      sending = true;
+      submitBtn.disabled = true;
+      backBtn.disabled = true;
+      submitBtn.classList.add("pe-loading");
+      submitBtn.textContent = "Finner relevante spørsmål …";
+      try {
         const nextRound = round + 1;
         const incoming = await requestQuestions(nextRound);
         round = nextRound;
+        questionsUnavailable = false;
         const added = addQuestions(incoming);
-
-        if (added > 0) {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove("pe-loading");
-          submitBtn.textContent = round < MAX_ROUNDS ? "Kontroller svar" : "Send forespørsel";
-          questionsWrap.scrollIntoView({ behavior: "smooth", block: "center" });
-          return;
+        sending = false;
+        if (!added) { intakeComplete = true; showStage(3); }
+        else {
+          updateChoice();
+          questionsWrap.scrollIntoView({ block: "nearest" });
+          questionsWrap.querySelector("button,input")?.focus();
         }
+      } catch (_) {
+        sending = false;
+        questionsUnavailable = true;
+        updateChoice();
+        showError("Vi fikk ikke hentet spørsmålene. Det du har fylt inn er beholdt. Prøv igjen, eller velg «Ring meg / avtal befaring».");
+      } finally {
+        sending = false;
+        backBtn.disabled = false;
+        submitBtn.classList.remove("pe-loading");
+        if (stage === 2 && questionsUnavailable) submitBtn.textContent = "Prøv å hente spørsmål igjen";
       }
+      return;
+    }
 
-      intakeComplete = true;
-      submitBtn.classList.remove("pe-loading");
+    if (!validateFields([
+      ["peName", "Fyll inn navnet ditt."],
+      ["pePhone", "Fyll inn telefonnummeret ditt."],
+      ["peEmail", "", true]
+    ])) return;
+    sending = true;
+    backBtn.disabled = true;
+    try {
       await sendRequest();
-    } catch (err) {
-      showError(err.message || "Noe gikk galt. Prøv igjen.");
+    } catch (_) {
+      showError("Vi fikk ikke bekreftet at forespørselen kom fram. Opplysningene dine er beholdt. Sjekk om du har fått svar, eller ring oss hvis du er i tvil.");
       submitBtn.disabled = false;
-      submitBtn.classList.remove("pe-loading");
-      submitBtn.textContent = round > 0 ? (round < MAX_ROUNDS ? "Kontroller svar" : "Send forespørsel") : "Fortsett til spørsmål";
+      submitBtn.textContent = "Send forespørsel på nytt";
+    } finally {
+      sending = false;
+      backBtn.disabled = false;
     }
   });
 })();

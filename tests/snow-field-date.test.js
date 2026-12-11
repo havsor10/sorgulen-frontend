@@ -44,12 +44,14 @@ function launch(search, roundDate, options = {}) {
 }
 
 test("Feltadmin hides a stale or future round without changing the saved jobs", async () => {
-  for (const [date, offline] of [["2026-11-12", false], ["2026-11-12", true], ["2026-12-11", false]]) {
-    const h = launch("?from=field", date, { offline });
+  for (const [entry, date, offline] of [["?from=field", "2026-11-12", false], ["", "2026-11-12", true], ["", "2026-12-11", false], ["?runde=2026-11-13", "2026-11-12", false]]) {
+    const h = launch(entry, date, { offline });
     await new Promise(setImmediate);
     assert.equal(h.get("#activeRound").classList.contains("hidden"), true);
     assert.equal(h.get("#snowOtherRound").classList.contains("hidden"), false);
     assert.equal(h.get("#nextJobCard").innerHTML, "");
+    assert.equal(h.get("#snowReviewLink").href, `broyting.html?runde=${date}`);
+    assert.equal(h.get("#snowReviewNotice").classList.contains("hidden"), true);
     assert.match(h.get("#snowSubline").textContent, /i dag/);
     assert.ok(h.calls.length > 0 && h.calls.every((method) => method === "GET"));
     assert.equal(JSON.parse(h.cached.get("sorgulen_snow_state_v1")).queue[0]._id, "test-job");
@@ -57,11 +59,12 @@ test("Feltadmin hides a stale or future round without changing the saved jobs", 
 });
 
 test("A current Oslo round and the deliberate full-admin entry retain the ordinary next job", async () => {
-  for (const [search, date] of [["?from=field", "2026-12-10"], ["", "2026-11-12"]]) {
+  for (const [search, date] of [["?from=field", "2026-12-10"], ["", "2026-12-10"], ["?runde=2026-11-12", "2026-11-12"]]) {
     const h = launch(search, date);
     await new Promise(setImmediate);
     assert.equal(h.get("#activeRound").classList.contains("hidden"), false);
     assert.equal(h.get("#snowOtherRound").classList.contains("hidden"), true);
     assert.match(h.get("#nextJobCard").innerHTML, /Fiktiv kunde/);
+    assert.equal(h.get("#snowReviewNotice").classList.contains("hidden"), !search.startsWith("?runde="));
   }
 });

@@ -9,12 +9,14 @@ const js = fs.readFileSync(path.join(root, "admin/hjem.js"), "utf8");
 const css = fs.readFileSync(path.join(root, "admin/hjem.css"), "utf8");
 const shellCss = fs.readFileSync(path.join(root, "admin/admin-shell.css"), "utf8");
 
-test("home shows all working customers before a collapsed follow-up queue", () => {
+test("home shows all working customers before the visible follow-up queue", () => {
   assert.doesNotMatch(html, /id="focusContent"/);
   assert.match(html, /Mine aktive oppdrag/);
   assert.match(html, /Kundar under arbeid/);
   assert.match(html, /home-work-list/);
-  assert.match(html, /id="followupPanel"/);
+  assert.match(html, /<div id="followupPanel"/);
+  assert.match(html, /id="taskFilters"/);
+  assert.match(html, /Må handterast/);
   assert.match(html, /id="handling"/);
   assert.doesNotMatch(html, /home-attention\.js/);
   assert.doesNotMatch(html, /aiSummary/);

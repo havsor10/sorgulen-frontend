@@ -103,3 +103,20 @@ button,a { -webkit-tap-highlight-color:transparent; }
 .resolved-task small{display:block;color:#9fb0bd;margin-top:4px;font-size:12px}
 .resolved-task button{flex-shrink:0}
 @media(max-width:430px){.task-row-actions{padding-left:14px}.task-row-actions button{flex:1;font-size:13px}}
+
+/* One action queue, and visible navigation straight to it. */
+#handling { scroll-margin-top: 5.5rem; }
+.home-queue-jump { min-height:46px; display:inline-flex; align-items:center; justify-content:center; color:#bde8d7; text-decoration:none; font-weight:800; white-space:nowrap; }
+.home-queue-head { position:static; background:none; border:0; text-align:left; box-shadow:none; display:flex; gap:12px; align-items:flex-start; justify-content:space-between; padding:16px 16px 4px; }
+.home-queue-head h2 { color:var(--admin-text,#edf3f8); margin:0; font-size:1.25rem; }
+.home-queue-head p { margin:4px 0 0; color:#b6c3d1; font-size:.86rem; }
+.home-queue-filters:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+.home-queue-filters button { border:1px solid #4c5e70; border-radius:10px; background:#151e28; color:#eaf2f9; min-height:44px; padding:7px 10px; font:inherit; font-size:.78rem; cursor:pointer; }
+.home-queue-filters button[aria-pressed="true"] { border-color:#88d8b8; background:#20372f; color:#d2f7e7; font-weight:800; }
+.home-queue-filters button span { color:#b4c9d9; padding-left:3px; }
+.home-queue-jump:focus-visible,.home-queue-filters button:focus-visible { outline:2px solid #a9cfff; outline-offset:3px; }
+.task-row-actions { display:block; }
+.task-row-actions summary { display:list-item; align-content:center; min-height:44px; color:#bac9d8; cursor:pointer; }
+.task-row-actions button { margin:0 6px 6px 0; }
+.task-row-actions:not([open]) button { display:none; }
+@media (max-width:560px) { .home-queue-jump { justify-content:flex-start; } }

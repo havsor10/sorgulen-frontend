@@ -1,13 +1,19 @@
 (() => {
+  "use strict";
   const API_BASE = (window.CONFIG && window.CONFIG.API_BASE_URL) || "https://sorgulen-backend-2.onrender.com/api";
   const KEY_STORAGE = "sorgulen_admin_key";
 
   const content = document.getElementById("invContent");
   const summary = document.getElementById("invSummary");
-  const statusMessage = document.getElementById("statusMessage");
+  const controls = document.getElementById("invControls");
+  const search = document.getElementById("invSearch");
+  const count = document.getElementById("invCount");
   const refreshBtn = document.getElementById("refreshBtn");
   const logoutBtn = document.getElementById("logoutBtn");
   const newInvoiceBtn = document.getElementById("newInvoiceBtn");
+  const filterButtons = Array.from(controls.querySelectorAll("[data-inv-filter]"));
+  let invoices = [];
+  let filter = "all";
 
   function getAdminKey() {
     let key = localStorage.getItem(KEY_STORAGE) || "";
@@ -22,140 +28,166 @@
     return { "Content-Type": "application/json", "x-admin-key": getAdminKey() };
   }
 
-  function setMessage(message, type = "info") {
-    if (!statusMessage) return;
-    statusMessage.textContent = message;
-    statusMessage.style.display = "block";
-    statusMessage.style.color = type === "error" ? "#ff8a8a" : "#8fe0a8";
-    if (type !== "error") setTimeout(() => { statusMessage.style.display = "none"; }, 3000);
-  }
-
   function escapeHtml(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(s ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char]);
   }
 
-  const statusLabels = {
-    draft: "Utkast",
-    issued: "Utstedt",
-    sent: "Sendt",
-    paid: "Betalt",
-    credited: "Kreditert",
-  };
+  const statusLabels = { draft: "Utkast", issued: "Utstedt", sent: "Sendt", paid: "Betalt", credited: "Kreditert" };
+  const osloDateFormatter = new Intl.DateTimeFormat("nb-NO", {
+    day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Oslo",
+  });
+  const moneyFormatter = new Intl.NumberFormat("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  function fmtDate(d) {
-    return d ? new Date(d).toLocaleDateString("no-NO", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Oslo" }) : "–";
+  function osloDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const parts = Object.fromEntries(osloDateFormatter.formatToParts(date).map(({ type, value }) => [type, value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  }
+
+  function renderDate(value) {
+    const key = osloDate(value);
+    return key ? `<time datetime="${key}">${key.split("-").reverse().join(".")}</time>` : "–";
   }
 
   function fmtMoney(value) {
     const amount = Number(value);
-    return new Intl.NumberFormat("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number.isFinite(amount) ? amount : 0);
+    return moneyFormatter.format(Number.isFinite(amount) ? amount : 0);
   }
 
-  function renderSummary(invoices) {
-    const total = invoices.length;
-    const drafts = invoices.filter((i) => i.status === "draft").length;
-    const issued = invoices.filter((i) => i.status === "issued" && !i.isCreditNote).length;
-    const unpaid = invoices.filter((i) => i.status === "sent" && !i.isCreditNote).length;
-    const paid = invoices.filter((i) => i.status === "paid" && !i.isCreditNote).length;
-    const outstanding = invoices
-      .filter((i) => ["issued", "sent"].includes(i.status) && !i.isCreditNote)
-      .reduce((sum, i) => {
-        const fikenOre = i.fiken?.outstandingBalanceOre;
-        return sum + (fikenOre != null ? Number(fikenOre) / 100 : (Number(i.amount) || 0));
-      }, 0);
+  // Issued and sent invoice states stay unchanged. Forfalt is a follow-up
+  // indicator, based on the Oslo calendar date (not time of day or sync state).
+  const isOpen = (inv) => ["issued", "sent"].includes(inv.status) && !inv.isCreditNote;
+  const outstandingFor = (inv) => {
+    const ore = inv.fiken?.outstandingBalanceOre;
+    return ore != null ? Number(ore) / 100 || 0 : Number(inv.amount) || 0;
+  };
+  const isOverdue = (inv, today) => {
+    const due = osloDate(inv.dueDate);
+    return isOpen(inv) && outstandingFor(inv) > 0 && !!due && due < today;
+  };
 
-    summary.innerHTML = `
-      <div class="inv-stat"><div class="num">${total}</div><div class="lbl">Dokumenter totalt</div></div>
-      <div class="inv-stat"><div class="num">${drafts}</div><div class="lbl">Utkast</div></div>
-      <div class="inv-stat"><div class="num">${issued}</div><div class="lbl">Utstedt, ikke sendt</div></div>
-      <div class="inv-stat"><div class="num">${unpaid}</div><div class="lbl">Sendt, betaling ikke registrert</div></div>
-      <div class="inv-stat"><div class="num">${fmtMoney(outstanding)} kr</div><div class="lbl">Utestående</div></div>
-      <div class="inv-stat"><div class="num">${paid}</div><div class="lbl">Betalt</div></div>
-    `;
+  function syncBadge(inv) {
+    if (inv.status === "draft") return "–";
+    const state = inv.fiken?.syncStatus;
+    if (state === "synced" && inv.fiken?.saleId) return '<span class="invoice-sync is-synced">Synkronisert</span>';
+    if (state === "error") return '<span class="invoice-sync is-warning">Synkfeil</span>';
+    if (state === "manual_required") return '<span class="invoice-sync is-warning">Må kontrolleres</span>';
+    if (state === "pending") return '<span class="invoice-sync">Venter på synk</span>';
+    return '<span class="invoice-sync">Ikke koblet</span>';
   }
 
-  function render(invoices) {
-    renderSummary(invoices);
+  function stats(today) {
+    const open = invoices.filter(isOpen);
+    const metrics = [
+      [`${fmtMoney(open.reduce((total, inv) => total + outstandingFor(inv), 0))} kr`, "Utestående"],
+      [invoices.filter((inv) => isOverdue(inv, today)).length, "Forfalte"],
+      [open.filter((inv) => inv.status === "issued").length, "Utstedt, ikke sendt"],
+      [open.filter((inv) => inv.status === "sent").length, "Sendt, betaling ikke registrert"],
+      [invoices.filter((inv) => inv.status === "draft").length, "Utkast"],
+      [invoices.filter((inv) => inv.status === "paid" && !inv.isCreditNote).length, "Betalt"],
+    ];
+    summary.innerHTML = metrics.map(([amount, label]) =>
+      `<div class="invoice-overview-stat"><strong>${amount}</strong><span>${label}</span></div>`).join("");
+  }
 
-    if (!invoices.length) {
-      content.innerHTML = `<div class="inv-empty">Ingen fakturaer ennå. Klikk «+ Ny faktura» for å lage den første.</div>`;
+  function matchesFilter(inv, today) {
+    if (filter === "overdue") return isOverdue(inv, today);
+    if (filter === "open") return isOpen(inv) && outstandingFor(inv) > 0;
+    if (filter === "paid") return inv.status === "paid" && !inv.isCreditNote;
+    if (filter === "draft") return inv.status === "draft";
+    return true;
+  }
+
+  const normalizeSearch = (v) => String(v ?? "").toLocaleLowerCase("nb-NO").replace(/^#/, "");
+  function render() {
+    const today = osloDate(new Date());
+    stats(today);
+    const terms = search.value.trim().split(/\s+/).filter(Boolean).map(normalizeSearch);
+    const visible = invoices.filter((inv) => {
+      const searchable = [inv.customerName, inv.invoiceNumber, inv.sourceRef].map(normalizeSearch).join(" ");
+      return matchesFilter(inv, today) && terms.every((term) => searchable.includes(term));
+    });
+    count.textContent = `${visible.length} av ${invoices.length} dokumenter`;
+    if (!visible.length) {
+      content.innerHTML = invoices.length
+        ? '<p class="invoice-overview-empty">Ingen treff. Prøv et annet søk eller statusfilter.</p>'
+        : '<p class="invoice-overview-empty">Ingen fakturaer ennå. Velg «Ny faktura» for å lage den første.</p>';
       return;
     }
 
-    const rows = invoices.map((inv) => {
-      const num = inv.invoiceNumber
-        ? (inv.isCreditNote ? `Kreditnota ${escapeHtml(inv.invoiceNumber)}` : escapeHtml(inv.invoiceNumber))
-        : "<span style='color:#888;'>(utkast)</span>";
-      const ref = inv.sourceRef ? `#${escapeHtml(inv.sourceRef)}` : (inv.sourceType === "manual" ? "Manuell" : "–");
-      const fikenState = inv.status === "draft"
-        ? "–"
-        : inv.fiken?.syncStatus === "synced" && inv.fiken?.saleId
-          ? "✓ Fiken"
-          : inv.fiken?.syncStatus === "error"
-            ? "⚠ Fiken-feil"
-            : inv.fiken?.syncStatus === "manual_required"
-              ? "Kontroller Fiken"
-              : "Ikke koblet";
-      return `
-        <tr class="inv-row-link" data-id="${escapeHtml(inv._id)}">
-          <td class="inv-num">${num}</td>
-          <td>${escapeHtml(inv.customerName)}</td>
-          <td>${escapeHtml(ref)}</td>
-          <td>${fmtDate(inv.issuedAt || inv.createdAt)}</td>
-          <td class="inv-amount">${fmtMoney(inv.amount)} kr</td>
-          <td><span class="inv-badge badge-${escapeHtml(inv.status)}">${escapeHtml(statusLabels[inv.status] || inv.status)}</span></td>
-          <td>${escapeHtml(fikenState)}</td>
-        </tr>`;
+    const cell = (area, label, html) => `<td role="cell" class="inv-cell-${area}"><span class="inv-cell-label" aria-hidden="true">${label}</span>${html}</td>`;
+    const rows = visible.map((inv) => {
+      const doc = inv.invoiceNumber
+        ? `${inv.isCreditNote ? "Kreditnota " : "#"}${escapeHtml(inv.invoiceNumber)}`
+        : (inv.isCreditNote ? "Kreditutkast" : "Utkast");
+      const customer = escapeHtml(inv.customerName || "Ukjent kunde");
+      const ref = inv.sourceRef ? ` · Ref. #${escapeHtml(inv.sourceRef)}` : (inv.sourceType === "manual" ? " · Manuell" : "");
+      const knownStatus = Object.hasOwn(statusLabels, inv.status);
+      const statusBadge = `<span class="inv-badge${knownStatus ? ` badge-${inv.status}` : ""}">${escapeHtml(knownStatus ? statusLabels[inv.status] : "Ukjent status")}</span>`;
+      const overdue = isOverdue(inv, today);
+      const href = `faktura-detalj.html?id=${encodeURIComponent(inv._id ?? "")}`;
+      return `<tr role="row">
+        ${cell("doc", "Dokument", `<strong>${customer}</strong><span class="invoice-document-meta">${doc}${ref}</span>`)}
+        ${cell("issued", "Dato", renderDate(inv.issuedAt || inv.createdAt))}
+        ${cell("due", "Forfall", `<span class="${overdue ? "invoice-due-overdue" : ""}">${renderDate(inv.dueDate)}</span>`)}
+        ${cell("amount", "Beløp", `<strong>${fmtMoney(inv.amount)} kr</strong>`)}
+        ${cell("status", "Status", `<span class="invoice-status-badges">${overdue ? '<span class="inv-badge invoice-overdue">Forfalt</span>' : ''}${statusBadge}</span>`)}
+        ${cell("sync", "Fiken-synk", syncBadge(inv))}
+        ${cell("action", "Detaljer", inv._id ? `<a href="${href}" aria-label="Åpne ${doc}, ${customer}">Åpne<span aria-hidden="true"> →</span></a>` : "–")}
+      </tr>`;
     }).join("");
 
-    content.innerHTML = `
-      <table class="inv-table">
-        <thead>
-          <tr>
-            <th>Fakturanr.</th><th>Kunde</th><th>Ref.</th><th>Dato</th><th>Beløp</th><th>Status</th><th>Fiken</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>`;
-
-    content.querySelectorAll(".inv-row-link").forEach((row) => {
-      row.addEventListener("click", () => {
-        const id = row.getAttribute("data-id");
-        window.location.href = `faktura-detalj.html?id=${encodeURIComponent(id)}`;
-      });
-    });
+    content.innerHTML = `<table class="invoice-overview-table" role="table" aria-label="Fakturaer">
+      <thead role="rowgroup"><tr role="row">
+        <th role="columnheader" scope="col">Kunde / dokument</th><th role="columnheader" scope="col">Dato</th>
+        <th role="columnheader" scope="col">Forfall</th><th role="columnheader" scope="col">Beløp</th>
+        <th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Fiken-synk</th><th role="columnheader" scope="col">Detaljer</th>
+      </tr></thead>
+      <tbody role="rowgroup">${rows}</tbody>
+    </table>`;
   }
 
   async function load() {
-    content.innerHTML = `<div class="inv-loading">Laster fakturaer…</div>`;
+    refreshBtn.disabled = true;
+    controls.hidden = true;
+    content.setAttribute("aria-busy", "true");
+    content.innerHTML = '<p class="invoice-overview-empty">Laster fakturaer…</p>';
     try {
       const res = await fetch(`${API_BASE}/invoices`, { headers: headers() });
       if (res.status === 401 || res.status === 403) {
         localStorage.removeItem(KEY_STORAGE);
         throw new Error("Feil admin-nøkkel. Last siden på nytt og prøv igjen.");
       }
-      if (!res.ok) throw new Error("Kunne ikke hente fakturaer");
+      if (!res.ok) throw new Error("Kunne ikke hente fakturaer. Prøv å oppdatere.");
       const data = await res.json();
-      render(data.invoices || []);
+      invoices = Array.isArray(data.invoices) ? data.invoices : [];
+      controls.hidden = !invoices.length;
+      render();
     } catch (err) {
-      content.innerHTML = `<div class="inv-empty">${escapeHtml(err.message || "Noe gikk galt")}</div>`;
+      summary.replaceChildren();
+      content.innerHTML = `<p class="invoice-overview-empty" role="alert">${escapeHtml(err.message || "Noe gikk galt")}</p>`;
+    } finally {
+      refreshBtn.disabled = false;
+      content.removeAttribute("aria-busy");
     }
   }
 
-  if (refreshBtn) refreshBtn.addEventListener("click", load);
-  if (newInvoiceBtn) {
-    newInvoiceBtn.addEventListener("click", () => {
-      window.location.href = "faktura-ny.html";
-    });
-  }
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      localStorage.removeItem(KEY_STORAGE);
-      window.location.href = "login.html";
-    });
-  }
-
+  search.addEventListener("input", render);
+  filterButtons.forEach((button) => button.addEventListener("click", () => {
+    filter = button.dataset.invFilter;
+    filterButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+    render();
+  }));
+  refreshBtn.addEventListener("click", load);
+  newInvoiceBtn.addEventListener("click", () => { window.location.href = "faktura-ny.html"; });
+  if (logoutBtn) logoutBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    localStorage.removeItem(KEY_STORAGE);
+    window.location.href = "login.html";
+  });
   load();
 })();

@@ -9,6 +9,13 @@
   const messageEl = document.getElementById("message");
   const submitBtn = document.getElementById("submitBooking");
   const bookingTitle = document.getElementById("bookingTitle");
+  const bookingLead = document.getElementById("bookingLead");
+  const bookingHours = document.getElementById("bookingHours");
+  const bookingCancellation = document.getElementById("bookingCancellation");
+  const bookingStepTime = document.getElementById("bookingStepTime");
+  const bookingStepSend = document.getElementById("bookingStepSend");
+  const bookingSteps = document.getElementById("bookingSteps");
+  const bookingSelection = document.getElementById("bookingSelection");
   const bookingModeNotice = document.getElementById("bookingModeNotice");
   const slotHeading = document.getElementById("slotHeading");
   const slotHint = document.getElementById("slotHint");
@@ -61,6 +68,21 @@
   }
   function hideMessage() { messageEl.classList.add('hidden'); }
 
+  function renderModeCopy(mode) {
+    const request = mode === "request";
+    const direct = mode === "booking";
+    bookingTitle.textContent = request ? "Be om brøyting"
+      : direct && selectedService ? "Bestill " + selectedService.name : "Bestilling og førespurnad";
+    if (bookingLead) bookingLead.textContent = request
+      ? "Send inn ønsket ditt. Brøyting er ikkje avtalt før du får ei stadfesting."
+      : direct ? "Vel ei ledig tid og send bestillinga. Du får kvittering på e-post."
+      : "Vel en teneste og dato for å sjå om du kan bestille direkte eller sende ei førespurnad.";
+    if (bookingStepTime) bookingStepTime.textContent = request ? "Vel ønskt tid" : direct ? "Vel ledig tid" : "Sjå kva som er mogleg";
+    if (bookingStepSend) bookingStepSend.textContent = request ? "Send førespurnad" : direct ? "Send bestilling" : "Send inn";
+    bookingHours?.classList.toggle("hidden", !direct);
+    bookingCancellation?.classList.toggle("hidden", !direct);
+  }
+
   function todayOslo() { return osloParts().date; }
   function maxDateOslo(days) {
     const day = todayOslo();
@@ -97,11 +119,22 @@
       return;
     }
     const pre = allowed.find((service) => String(service.key || "") === requestedServiceKey)
-      || allowed.find((service) => String(service.name).trim().toLowerCase() === requestedServiceName)
-      || allowed[0];
-    serviceSelect.value = String(pre._id);
-    selectedService = pre;
-    bookingTitle.textContent = `Bestill ${pre.name}`;
+      || allowed.find((service) => String(service.name).trim().toLowerCase() === requestedServiceName);
+    if (requestedServiceName && !pre) {
+      const unavailable = document.createElement("option");
+      unavailable.value = "";
+      unavailable.textContent = "Vel ei anna teneste";
+      serviceSelect.appendChild(unavailable);
+      serviceSelect.value = "";
+      selectedService = null;
+      renderModeCopy(null);
+      bookingDate.disabled = true;
+      showMessage("Tenesta i lenka er ikkje tilgjengeleg for bestilling. Du kan velje ei anna teneste.", "error");
+      return;
+    }
+    selectedService = pre || allowed[0];
+    serviceSelect.value = String(selectedService._id);
+    renderModeCopy(null);
     if (bookingDate.value) await loadAvailability();
   }
 
@@ -116,6 +149,7 @@
   function renderSlots(data) {
     bookingMode = data.bookingMode === "request" ? "request" : "booking";
     const isRequest = bookingMode === "request";
+    renderModeCopy(bookingMode);
     const isSnow = selectedService?.key === "broyting" || /(brøy|broy|snø|sno|plog)/i.test(selectedService?.name || "");
     // Legacy cached HTML may lack these explanatory nodes; booking still works.
     // An older backend can lack bookingMode; never falsely label a day as free.
@@ -128,7 +162,7 @@
         bookingFreeInfo.classList.toggle("hidden", isRequest);
       } else {
         bookingModeNotice.textContent = isRequest
-          ? "VIKTIG: Dette er bare en forespørsel, IKKE en bekreftet bestilling."
+          ? "Berre førespurnad. Ingen tid blir reservert før du får ei stadfesting."
           : "Denne dagen er åpen for direkte bestilling.";
       }
       bookingModeNotice.classList.toggle("hidden", !isSnow || !modeKnown);
@@ -136,14 +170,14 @@
     if (requestAcknowledgment) requestAcknowledgment.classList.toggle("hidden", !isRequest);
     if (requestAcknowledged) requestAcknowledged.checked = false;
     if (bookingChangeHint) bookingChangeHint.textContent = isRequest
-      ? "Forespørselen innebærer ingen reservasjon eller avtale."
+      ? "Ingen tid blir reservert før du får ei stadfesting."
       : "For å avbestille eller flytte time må du kontakte oss direkte.";
     if (slotHeading) slotHeading.textContent = isRequest ? "Når ønsker du brøyting?" : "Ledige tider";
     if (slotHint) slotHint.textContent = isRequest
-      ? "Velg ønsket tidspunkt. Dette er ikke en reservert tid."
+      ? "Vel ønskt tidspunkt. Det blir ikkje halde av."
       : "Opptatte tidspunkt kan ikkje bestillast.";
-    if (formTitle) formTitle.textContent = isRequest ? "Send forespørsel om brøyting" : "Fullfør bestilling";
-    submitBtn.textContent = isRequest ? "Send forespørsel – ikke bestilling" : "Send bestilling";
+    if (formTitle) formTitle.textContent = isRequest ? "Kontaktopplysningar for førespurnaden" : "Fullfør bestilling";
+    submitBtn.textContent = isRequest ? "Send førespurnad" : "Send bestilling";
     slotsEl.innerHTML = '';
     selectedTime = null;
     formWrap.classList.add('hidden');
@@ -165,7 +199,7 @@
     }
 
     futureSlots.forEach(time => {
-      const disabled = bookedTimes.has(time);
+      const disabled = !isRequest && bookedTimes.has(time);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `slot-btn${disabled ? ' disabled' : ''}`;
@@ -188,6 +222,7 @@
     const seq = ++availabilityRequest;
     selectedTime = null;
     bookingMode = "booking";
+    renderModeCopy(null);
     if (bookingModeNotice) bookingModeNotice.classList.add("hidden");
     if (requestAcknowledgment) requestAcknowledgment.classList.add("hidden");
     if (requestAcknowledged) requestAcknowledged.checked = false;
@@ -221,7 +256,7 @@
     }
     const isRequest = bookingMode === "request";
     if (isRequest && (!requestAcknowledged || !requestAcknowledged.checked)) {
-      showMessage("Bekreft at du forstår at dette er en forespørsel, ikke en bestilling.", "error");
+      showMessage("Kryss av for at du forstår at dette er ei førespurnad, ikkje ei bestilling.", "error");
       requestAcknowledged?.focus?.();
       return;
     }
@@ -258,11 +293,16 @@
         if (isRequest) {
           // A request must never display the confirmed booking page.
           try { sessionStorage.removeItem("sorgulen_booking_retry"); } catch (_) {}
-          successTitle.textContent = "Forespørselen er mottatt – IKKE bestilt";
-          successText.textContent = "Brøyting er ikke avtalt. Vi vurderer kapasiteten og gir deg en egen tilbakemelding. Du får også en e-post om at forespørselen er mottatt.";
+          successTitle.textContent = "Førespurnaden er motteken";
+          successText.textContent = "Ingen tid er reservert. Vi gir deg beskjed om vi kan ta oppdraget.";
+          bookingSelection?.classList.add("hidden");
+          bookingSteps?.classList.add("hidden");
+          bookingTitle.textContent = "Brøyteførespurnad";
+          if (bookingLead) bookingLead.textContent = "Innsendinga er ferdig.";
           slotsWrap.classList.add("hidden");
           formWrap.classList.add("hidden");
           successWrap.classList.remove("hidden");
+          successTitle.focus?.();
           return;
         }
         const summary = {
@@ -300,8 +340,8 @@
 
   serviceSelect.addEventListener('change', () => {
     selectedService = services.find(s => s._id === serviceSelect.value) || null;
-    bookingTitle.textContent = selectedService ? `Bestill ${selectedService.name}` : 'Bestill tjeneste';
-    if (bookingDate.value) loadAvailability();
+    bookingDate.disabled = !selectedService;
+    loadAvailability();
   });
   bookingDate.addEventListener('change', loadAvailability);
   submitBtn.addEventListener('click', submitBooking);

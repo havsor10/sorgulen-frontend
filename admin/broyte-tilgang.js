@@ -2,6 +2,7 @@
   "use strict";
   const byId = (id) => document.getElementById(id);
   const date = byId("grantDate");
+  const dateLabel = byId("grantDateDisplay");
   const label = byId("grantLabel");
   const submit = byId("grantSubmit");
   const list = byId("grantList");
@@ -21,6 +22,12 @@
   function today() {
     const parts = Object.fromEntries(dateFormat.formatToParts(new Date()).map(({ type, value }) => [type, value]));
     return `${parts.year}-${parts.month}-${parts.day}`;
+  }
+  function displayDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return "";
+    const parsed = new Date(value + "T12:00:00Z");
+    if (!Number.isFinite(parsed.getTime())) return "";
+    return new Intl.DateTimeFormat("nn-NO", { dateStyle: "long", timeZone: "Europe/Oslo" }).format(parsed);
   }
   function dateTime(value) {
     const parsed = new Date(value || "");
@@ -94,6 +101,7 @@
   }
   async function refreshList() {
     const selected = date.value;
+    dateLabel.textContent = displayDate(selected) ? `Vald dato: ${displayDate(selected)}` : "Vel ein dato.";
     const id = ++listed;
     list.replaceChildren();
     if (!selected) {
@@ -115,12 +123,12 @@
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
-      show(field ? "Koden er kopiert." : "Lenkja er kopiert.");
+      show(field ? "Vaktkoden er kopiert." : "Lenkja er kopiert.");
     } catch {
       if (field) {
         field.focus();
         field.select();
-        show("Koden er merkt. Bruk Kopier på eininga di.", "warning");
+        show("Vaktkoden er merkt. Bruk Kopier på eininga di.", "warning");
       } else {
         show("Hald inne på «Opne sjåførsida» og kopier lenkja derfrå.", "warning");
       }
@@ -141,19 +149,19 @@
       show("Vel dagens dato eller ein dato innan dei neste 14 dagane.", "error");
       return;
     }
-    if (!secret.hidden && !window.confirm("Den førre koden blir skjult. Vil du lage ein ny tilgangskode?")) return;
+    if (!secret.hidden && !window.confirm("Den førre vaktkoden blir skjult. Vil du lage ein ny vaktkode?")) return;
     submit.disabled = true;
     clearSecret();
     show("Lagar tilgang …");
     try {
       const { grant, token: newToken } = await request("", "POST", { roundDate: date.value, label: label.value.trim() });
-      if (!grant?._id || typeof newToken !== "string" || !newToken) throw new Error("Koden kom ikkje fram. Oppdater lista før du prøver igjen.");
+      if (!grant?._id || typeof newToken !== "string" || !newToken) throw new Error("Vaktkoden kom ikkje fram. Oppdater lista før du prøver igjen.");
       shownGrant = String(grant._id);
       token.value = newToken;
-      expiry.textContent = `Koden gjeld for ${grant.roundDate || date.value} og går ut ${dateTime(grant.expiresAt)}.`;
+      expiry.textContent = `Vaktkoden gjeld for ${displayDate(grant.roundDate || date.value)} og går ut ${dateTime(grant.expiresAt)}.`;
       secret.hidden = false;
       label.value = "";
-      show("Tilgangen er laga. Kopier koden før du lukkar sida.");
+      show("Tilgangen er laga. Kopier vaktkoden før du lukkar sida.");
       await refreshList();
     } catch (err) {
       show(errorText(err), "error");
@@ -167,7 +175,7 @@
   byId("grantCopyLink").addEventListener("click", () => copy(link.href));
   byId("grantHide").addEventListener("click", () => {
     clearSecret();
-    show("Koden er skjult. Tilgangen er framleis aktiv fram til utløp eller til du trekkjer han tilbake.");
+    show("Vaktkoden er skjult. Tilgangen er framleis aktiv fram til utløp eller til du trekkjer han tilbake.");
   });
   window.addEventListener("pagehide", clearSecret);
   void refreshList();

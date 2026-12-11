@@ -11,7 +11,7 @@
     form: byId("rentalForm"), start: byId("rentalStart"), end: byId("rentalEnd"),
     quantity: byId("rentalQuantity"), quantityLabel: byId("rentalQuantityLabel"),
     calendar: byId("rentalCalendarStatus"), quote: byId("rentalQuote"),
-    quoteNote: byId("rentalQuoteNote"), submit: byId("rentalSubmit"),
+    quoteNote: byId("rentalQuoteNote"), submit: byId("rentalSubmit"), disabledReason: byId("rentalDisabledReason"),
     message: byId("rentalFormMessage"), consent: byId("rentalConsent"),
     success: byId("rentalSuccess"), successText: byId("rentalSuccessText"),
   };
@@ -57,6 +57,7 @@
   let serverQuote = null;
   let available = false;
   let checking = 0;
+  let isChecking = false;
   let sending = false;
 
   function osloToday() {
@@ -92,7 +93,23 @@
     el.calendar.className = "rental-info" + (good === true ? " rental-success-status" : good === false ? " rental-error" : "");
   }
   function lockSend() {
-    el.submit.disabled = demoMode || !available || sending || !product || !el.consent.checked;
+    let reason = "";
+    if (demoMode) reason = "Førehandsvising: Ingen førespurnad kan sendast.";
+    else if (sending) reason = "Sender førespurnaden. Vent litt.";
+    else if (!product) reason = "Vent til produktet er lasta.";
+    else if (!datesValid()) reason = "Vel gyldig hente- og returdato.";
+    else if (isChecking) reason = "Vent til pris og kalender er sjekka.";
+    else if (!available) reason = "Kan ikkje sende: " + el.calendar.textContent;
+    else if (!el.consent.checked) reason = "Kryss av at du har lese vilkåra for å kunne sende.";
+    el.submit.disabled = Boolean(reason);
+    if (el.disabledReason) {
+      el.disabledReason.textContent = reason;
+      el.disabledReason.hidden = !reason;
+    }
+  }
+  function shortDate(iso) {
+    return new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+      .format(new Date(iso + "T12:00:00Z"));
   }
   function rate() {
     if (!product) return null;
@@ -104,9 +121,12 @@
   function updateQuote() {
     const valid = datesValid(), days = periodDays(), price = rate();
     const total = demoMode ? (price == null ? null : price * days) : serverQuote?.estimatedPrice;
-    el.quote.textContent = !valid ? "Velg datoer" : !demoMode && !serverQuote ? "Beregner pris" : total == null ? "Pris ikke tilgjengelig" : currency(total);
+    el.quote.textContent = !valid ? "Velg datoer" : !demoMode && !serverQuote && isChecking ? "Beregner pris" : total == null ? "Pris ikke tilgjengelig" : currency(total);
     el.quoteNote.textContent = !valid ? "Retur må være minst dagen etter henting." : total == null ? "Pris må avklares før innsending." : days + " leiedøgn" + " × " + currency(demoMode ? price : serverQuote.dailyPrice);
-    byId("rentalHandover").textContent = policy ? "Henting kl. " + policy.handoverTime + " på fra-dato. Retur senest kl. " + policy.handoverTime + " på til-dato." : "";
+    byId("rentalHandover").textContent = !policy ? "" : valid
+      ? "Henting " + shortDate(el.start.value) + " kl. " + policy.handoverTime +
+        " · Retur " + shortDate(el.end.value) + " senest kl. " + policy.handoverTime
+      : "Henting og retur kl. " + policy.handoverTime + ". Retur tidlegast dagen etter henting.";
   }
   function showPrices() {
     el.prices.replaceChildren();
@@ -163,6 +183,7 @@
     const current = ++checking;
     available = false;
     serverQuote = null;
+    isChecking = false;
     lockSend();
     setMessage("");
     updateQuote();
@@ -174,7 +195,10 @@
       setCalendar("Velg gyldige datoer. Du kan forespørre inntil 60 dager om gongen.", false);
       return;
     }
+    isChecking = true;
     setCalendar("Kontrollerer leigekalenderen …");
+    updateQuote();
+    lockSend();
     try {
       const qs = new URLSearchParams({
         startDate: el.start.value, endDate: el.end.value,
@@ -185,6 +209,7 @@
       if (current !== checking) return;
       if (!response.ok) throw new Error(data.error || "Kan ikkje kontrollere datoane akkurat no.");
       if (data.handoverTime !== policy.handoverTime || data.rentalDays !== periodDays()) throw new Error("Pris og dato kunne ikke bekreftes. Oppdater siden.");
+      isChecking = false;
       serverQuote = data;
       available = data.available === true && Number.isFinite(data.estimatedPrice) && data.estimatedPrice > 0;
       updateQuote();
@@ -196,6 +221,7 @@
       if (current !== checking) return;
       available = false;
       serverQuote = null;
+      isChecking = false;
       updateQuote();
       setCalendar(error.message || "Kunne ikkje kontrollere tilgjengelegheit.", false);
       lockSend();
@@ -217,9 +243,9 @@
     }
     el.loading.hidden = true;
     el.layout.hidden = false;
-    el.heading.textContent = "Bestill " + product.title;
+    el.heading.textContent = "Leieforespørsel: " + product.title;
     el.name.textContent = product.title;
-    document.title = "Bestill " + product.title + " | Sørgulen Industriservice";
+    document.title = "Leieforespørsel: " + product.title + " | Sørgulen Industriservice";
     el.image.alt = product.title;
     const url = String(product.imageUrl || "");
     if (url.startsWith("/") || /^https:\/\//i.test(url)) el.image.src = url;
@@ -234,7 +260,8 @@
       el.heading.textContent = "Førehandsvising – " + product.title;
       setCalendar("FØREHANDSVISING: Dette viser berre utforming, datoar og prisar. Kalender, innsending og e-post er ikkje aktive i demoen.");
       el.submit.textContent = "Kun førehandsvising – innsending deaktivert";
-      el.submit.disabled = true;
+      updateQuote();
+      lockSend();
       return;
     }
     checkAvailability();
@@ -291,8 +318,9 @@
       }
       el.layout.hidden = true;
       el.success.hidden = false;
-      el.successText.textContent = product.title + " · " + submittedStart + " kl. " + data.handoverTime + " til " + submittedEnd + " kl. " + data.handoverTime + " – " + data.rentalDays + " leiedøgn – " + currency(data.estimatedPrice) +
+      el.successText.textContent = product.title + " · " + shortDate(submittedStart) + " kl. " + data.handoverTime + " til " + shortDate(submittedEnd) + " kl. " + data.handoverTime + " – " + data.rentalDays + " leiedøgn – " + currency(data.estimatedPrice) +
         " · Referanse " + (data.reference || "");
+      el.success.querySelector("h2")?.focus({ preventScroll: true });
       el.success.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       setMessage(error.message || "Noko gjekk gale. Prøv igjen.");

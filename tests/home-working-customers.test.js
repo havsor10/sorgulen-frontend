@@ -45,7 +45,7 @@ test("andre handlingar er under Mer, ikkje som store knappar på framsida", () =
   assert.doesNotMatch(html, /quick-actions-menu/);
   assert.doesNotMatch(html, /id="quickMenu"/);
   assert.match(html, /id="followupPanel"/);
-  assert.match(html, /<details id="followupPanel"/);
+  assert.match(html, /<div id="followupPanel"/);
 });
 
 test("fargekodar formidlar også status som ord og fungerer på mobil", () => {

@@ -14,6 +14,6 @@ test("premium service badge has strong contrast over service images", () => {
 });
 
 test("front page loads cache-busted badge styles", () => {
-  assert.match(html, /style\.css\?v=20261111-badge1/);
+  assert.match(html, /style\.css\?v=20261211-mobile1/);
   assert.match(html, /<span class="badge premium-badge">Fra 350 kr<\/span>/);
 });

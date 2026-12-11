@@ -265,7 +265,11 @@
 
   function setScope(next) {
     scope = next;
-    tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.mailScope === scope));
+    tabs.forEach((tab) => {
+      const active = tab.dataset.mailScope === scope;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
     activeId = "";
     const url = new URL(window.location.href);
     url.searchParams.delete("open");

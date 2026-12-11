@@ -44,6 +44,7 @@ function makeHarness(mode) {
     "serviceSelect", "bookingDate", "slotsWrap", "slots", "formWrap",
     "successWrap", "message", "submitBooking", "bookingTitle",
     "bookingModeNotice", "bookingRequestWarning", "bookingFreeInfo",
+    "bookingLead", "bookingHours", "bookingCancellation", "bookingStepTime", "bookingStepSend", "bookingSteps", "bookingSelection",
     "bookingRequestAcknowledgment", "requestAcknowledged", "bookingChangeHint", "slotHeading", "slotHint", "formTitle",
     "successTitle", "successText", "customerName", "customerPhone",
     "customerEmail", "customerAddress", "comment",
@@ -114,10 +115,13 @@ test("on a workday customer sends enquiry; it never confirms a booking", async (
   assert.equal(h.nodes.bookingRequestAcknowledgment.classList.contains("hidden"), false);
   assert.equal(h.nodes.requestAcknowledged.checked, false);
   assert.match(h.nodes.slotHeading.textContent, /Når ønsker du brøyting/);
-  assert.equal(h.nodes.submitBooking.textContent, "Send forespørsel – ikke bestilling");
+  assert.equal(h.nodes.bookingTitle.textContent, "Be om brøyting");
+  assert.equal(h.nodes.bookingStepSend.textContent, "Send førespurnad");
+  assert.equal(h.nodes.bookingHours.classList.contains("hidden"), true);
+  assert.equal(h.nodes.submitBooking.textContent, "Send førespurnad");
   await h.submit();
   assert.equal(h.calls.filter(x => x.opts.method === "POST").length, 0, "no enquiry without acknowledgment");
-  assert.match(h.nodes.message.textContent, /ikke en bestilling/);
+  assert.match(h.nodes.message.textContent, /ikkje ei bestilling/);
   h.nodes.requestAcknowledged.checked = true;
   await h.submit();
   const creates = h.calls.filter(x => x.opts.method === "POST");
@@ -130,7 +134,8 @@ test("on a workday customer sends enquiry; it never confirms a booking", async (
   }
   assert.equal(body.acknowledgedNonBinding, true);
   assert.equal(h.nodes.successWrap.classList.contains("hidden"), false);
-  assert.match(h.nodes.successText.textContent, /ikke avtalt/);
+  assert.match(h.nodes.successText.textContent, /Ingen tid er reservert/);
+  assert.equal(h.nodes.bookingSelection.classList.contains("hidden"), true);
   assert.ok(!h.window.location.href.includes("booking-bekreftelse"));
 });
 
@@ -139,6 +144,9 @@ test("on a free day existing direct booking and confirmation are preserved", asy
   await h.chooseDate();
   assert.equal(h.nodes.bookingFreeInfo.classList.contains("hidden"), false);
   assert.equal(h.nodes.bookingRequestAcknowledgment.classList.contains("hidden"), true);
+  assert.match(h.nodes.bookingTitle.textContent, /^Bestill /);
+  assert.equal(h.nodes.bookingStepSend.textContent, "Send bestilling");
+  assert.equal(h.nodes.bookingHours.classList.contains("hidden"), false);
   assert.equal(h.nodes.submitBooking.textContent, "Send bestilling");
   await h.submit();
   assert.equal(h.calls.filter(x => x.opts.method === "POST").length, 1);
@@ -172,6 +180,6 @@ test("snow admin keeps requests separate from booked jobs, with a direct review 
   assert.match(script, /foresporsler\.html\?open=/);
   assert.match(script, /renderEnquiries\(data\)/);
   assert.match(script, /renderInbox\(data\)/);
-  assert.match(html, /broyting\.js\?v=20261210-field-date1/);
-  assert.match(read("booking.html"), /booking\.js\?v=20261122-notice1/);
+  assert.match(html, /broyting\.js\?v=20261211-today-recovery1/);
+  assert.match(read("booking.html"), /booking\.js\?v=20261211-request-copy1/);
 });

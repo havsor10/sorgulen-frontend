@@ -7,26 +7,42 @@
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
   <link rel="stylesheet" href="admin-pages.css">
+  <link rel="stylesheet" href="fakturaer.css?v=20261211-overview1">
 </head>
 <body>
   <div id="adminShell" data-page="invoices"></div>
   <script src="admin-shell.js?v=20261028-simple1"></script>
 
-  <main class="admin-main inv-wrap">
+  <main class="admin-main invoice-overview">
     <header class="admin-page-header">
       <div><p class="admin-eyebrow">Oppfølging</p><h1>Fakturaer</h1><p>Utkast, sending, forfall og betaling.</p></div>
       <div class="admin-page-actions"><button class="primary-btn" id="newInvoiceBtn" type="button">Ny faktura</button><button id="refreshBtn" class="admin-icon-button" type="button" aria-label="Oppdater fakturaer">↻</button></div>
     </header>
-    <div id="statusMessage" class="status-message"></div>
 
-    <div class="inv-summary" id="invSummary"></div>
 
-    <div id="invContent">
+    <div class="invoice-overview-summary" id="invSummary" aria-label="Fakturaoversikt"></div>
+
+    <section class="invoice-overview-controls" id="invControls" aria-label="Søk og filtrer fakturaer" hidden>
+      <div class="invoice-overview-search">
+        <label for="invSearch">Finn faktura</label>
+        <input type="search" id="invSearch" placeholder="Kundenavn, fakturanummer eller referanse" autocomplete="off" aria-controls="invContent">
+      </div>
+      <div class="invoice-overview-filters" role="group" aria-label="Vis fakturaer etter status">
+        <button type="button" data-inv-filter="all" aria-pressed="true">Alle</button>
+        <button type="button" data-inv-filter="overdue" aria-pressed="false">Forfalte</button>
+        <button type="button" data-inv-filter="open" aria-pressed="false">Ubetalte</button>
+        <button type="button" data-inv-filter="draft" aria-pressed="false">Utkast</button>
+        <button type="button" data-inv-filter="paid" aria-pressed="false">Betalte</button>
+      </div>
+      <p class="invoice-overview-count" id="invCount" role="status"></p>
+    </section>
+
+    <div id="invContent" aria-label="Fakturaliste">
       <div class="inv-loading">Laster fakturaer…</div>
     </div>
   </main>
 
   <script src="../config.js"></script>
-  <script src="fakturaer.js?v=20261004-invoice2-audit4"></script>
+  <script src="fakturaer.js?v=20261211-overview1"></script>
 </body>
 </html>

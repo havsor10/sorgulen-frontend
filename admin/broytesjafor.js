@@ -134,7 +134,7 @@
     ui.sync.dataset.tone = !online || pending ? "warning" : "good";
     if (!open) ui.sync.textContent = model.busy ? "Kontrollerer vaktkoden…" : "Logg inn med vaktkoden.";
     else if (model.blocked) ui.sync.textContent = pending ? "Vaktkoden blei avvist. Tider ventar framleis på denne telefonen." : "Vaktkoden blei avvist. Ingen rute er synleg.";
-    else if (pending) ui.sync.textContent = online ? `${pending} registrering(ar) ventar på stadfesting` : `Offline · ${pending} registrering(ar) lagra på telefonen`;
+    else if (pending) ui.sync.textContent = online ? `Lagra på telefonen · ${pending} ventar på stadfesting` : `Utan nett · ${pending} lagra på telefonen · ikkje stadfesta`;
     else if (!online) ui.sync.textContent = "Offline · viser sist stadfesta rute";
     else ui.sync.textContent = "Alt er synkronisert";
     ui.retry.disabled = model.busy;
@@ -171,6 +171,7 @@
     if (!model.token || model.busy) return;
     model.busy = true;
     render();
+    let finished = false;
     try {
       model.blocked = false;
       while (model.outbox.length) {
@@ -178,10 +179,11 @@
         const data = await api(`/jobs/${encodeURIComponent(op.id)}/${op.kind}`, op.body);
         if (!saveState(data, true)) throw new Error("Fekk ikkje stadfesta registreringa.");
         persistOutbox(model.outbox.slice(1));
+        finished ||= op.kind === "finish";
       }
       if (!saveState(await api("/state"))) throw new Error("Fekk ikkje lasta vakta.");
       model.connected = true;
-      msg();
+      msg(finished ? "Brøytetida er lagra i systemet." : "");
     } catch (error) {
       model.connected = !error.network && !model.blocked && Boolean(model.server);
       if (model.blocked) msg(model.outbox.length ? "Ikkje slett nettlesardata. Be Håvard opne tilgang til vakta før tidene kan synkroniserast." : "Vaktkoden er ugyldig eller utløpt. Logg ut og prøv med rett kode.");

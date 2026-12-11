@@ -71,19 +71,19 @@
           <strong>Admin</strong>
         </a>
         <nav class="admin-desktop-nav" aria-label="Hovednavigasjon">
-          ${primaryNavItems.map((item) => `<a class="admin-nav-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span>${item.label}</span>${badge(item.key)}</a>`).join("")}
+          ${primaryNavItems.map((item) => `<a class="admin-nav-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span>${item.label}</span>${item.key === "home" ? badge(item.key) : ""}</a>`).join("")}
         </nav>
         <div class="admin-header-actions">
           <a class="admin-quiet-action" href="${modeSwitchHref}" data-admin-mode="${modeSwitchMode}"><span>${modeSwitchLabel}</span></a>
-          <button class="admin-quiet-action admin-more-desktop${moreIsActive ? " is-active" : ""}" id="adminMoreDesktopButton" type="button" aria-expanded="false" aria-controls="adminMoreMenu">Mer ${badge("more")}</button>
+          <button class="admin-quiet-action admin-more-desktop${moreIsActive ? " is-active" : ""}" id="adminMoreDesktopButton" type="button" aria-expanded="false" aria-controls="adminMoreMenu">Mer</button>
         </div>
       </div>
     </header>
 
     <nav class="admin-mobile-nav" aria-label="Mobilnavigasjon">
-      ${mobileItems.map((item) => `<a class="admin-mobile-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span class="admin-mobile-icon" aria-hidden="true">${mobileIcon(item.key)}</span><span class="admin-mobile-label">${item.label}</span>${badge(item.key)}</a>`).join("")}
+      ${mobileItems.map((item) => `<a class="admin-mobile-link${activeClass(item.key)}" href="${item.href}"${activeAttr(item.key)}><span class="admin-mobile-icon" aria-hidden="true">${mobileIcon(item.key)}</span><span class="admin-mobile-label">${item.label}</span>${item.key === "home" ? badge(item.key) : ""}</a>`).join("")}
       <button class="admin-mobile-link${moreIsActive || activeGroup === "incoming" ? " is-active" : ""}" id="adminMoreButton" type="button" aria-expanded="false" aria-controls="adminMoreMenu">
-        <span class="admin-mobile-icon" aria-hidden="true">•••</span><span class="admin-mobile-label">Mer</span>${badge("more")}
+        <span class="admin-mobile-icon" aria-hidden="true">•••</span><span class="admin-mobile-label">Mer</span>
       </button>
     </nav>
 
@@ -95,6 +95,7 @@
 
       <div class="admin-more-group admin-more-group-primary">
         <p class="admin-more-group-title">Må håndteres</p>
+        <a class="admin-more-link" href="hjem.html#handling" data-admin-mode="full"><span>Samla arbeidskø</span><span aria-hidden="true">›</span></a>
         <a class="admin-more-link${pageClass("requests")}" href="foresporsler.html"><span>Prisforespørsler</span><span class="admin-more-tail">${badge("requests")}<span aria-hidden="true">›</span></span></a>
         <a class="admin-more-link${pageClass("bookings")}" href="admin-dashboard.html"><span>Bookinger</span><span class="admin-more-tail">${badge("bookings")}<span aria-hidden="true">›</span></span></a>
         <a class="admin-more-link${pageClass("mailbox")}" href="innboks.html"><span>Innboks</span><span class="admin-more-tail">${badge("mailbox")}<span aria-hidden="true">›</span></span></a>
@@ -120,6 +121,7 @@
           <a class="admin-more-link${pageClass("website")}" href="nettside.html"><span>Nettside / priser</span><span aria-hidden="true">›</span></a>
           <a class="admin-more-link${pageClass("portal")}" href="kundeportal.html"><span>Kundeportal</span><span aria-hidden="true">›</span></a>
           <a class="admin-more-link${pageClass("notifications")}" href="varslinger.html"><span>Varslingsinnstillinger</span><span aria-hidden="true">›</span></a>
+          <div id="adminAssistantSlot"></div>
         </div>
       </details>
 
@@ -196,8 +198,7 @@
     showBadge("incoming", bookingCount + requestCount + mailboxCount);
     showBadge("economy", invoiceCount);
 
-    const existingMore = Math.max(0, Number(operations?.badges?.more) || 0);
-    showBadge("more", existingMore + inventoryCount + snowCount);
+    // Keep counts on their own destinations, not duplicated on the More button.
   }
 
   const toggleMenu = () => setMenu(!moreMenu.classList.contains("is-open"));
@@ -239,7 +240,11 @@
     navigator.clearAppBadge().catch(() => {});
   }
 
-  window.SorgulenAdminShell = { refreshBadges: loadBadges };
+  window.SorgulenAdminShell = {
+    refreshBadges: loadBadges,
+    closeMore: () => setMenu(false),
+    focusMore: () => [moreDesktopButton, moreButton].find((button) => button?.getClientRects().length)?.focus(),
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadBadges, { once: true });
   else loadBadges();
 }());

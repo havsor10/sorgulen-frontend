@@ -8,7 +8,7 @@
   <title>Brøytesjåfør · Sørgulen</title>
   <link rel="stylesheet" href="broytesjafor.css?v=1">
   <script defer src="../config.js"></script>
-  <script defer src="broytesjafor.js?v=1"></script>
+  <script defer src="broytesjafor.js?v=20261211-tydeleg-status1"></script>
 </head>
 <body>
   <main>
@@ -21,7 +21,8 @@
     <p id="driver-message" role="alert" hidden></p>
     <form id="driver-login" class="card">
       <label for="driver-code">Vaktkode</label>
-      <input id="driver-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <p id="driver-code-help">Du får vaktkoden av den som gav deg brøytejobben.</p>
+      <input id="driver-code" type="password" aria-describedby="driver-code-help" autocomplete="off" autocapitalize="none" spellcheck="false" required>
       <button type="submit">Opne brøyterunda</button>
     </form>
     <div id="driver-work" hidden>

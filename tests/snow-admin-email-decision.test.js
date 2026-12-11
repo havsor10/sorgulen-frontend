@@ -136,13 +136,13 @@ test("SMTP failure does not show false success; retry uses dedicated endpoint on
 test("booking page requires unconfirmed-acknowledgment before workday request", () => {
   const html = fs.readFileSync(path.join(__dirname, "../booking.html"), "utf8");
   const js = fs.readFileSync(path.join(__dirname, "../booking.js"), "utf8");
-  assert.match(html, /VIKTIG: Brøyting kan ikke garanteres denne dagen/);
-  assert.match(html, /Jeg driver Sørgulen Industriservice ved siden av en fulltidsjobb/);
-  assert.match(html, /Dette er ikke en bestilling/);
+  assert.match(html, /Berre førespurnad denne dagen/);
+  assert.doesNotMatch(html, /fulltidsjobb/);
+  assert.match(html, /ikkje reservert tid før du får ei stadfesting/);
   assert.match(html, /id="requestAcknowledged" type="checkbox"/);
   assert.match(js, /acknowledgedNonBinding = true/);
-  assert.match(js, /Forespørselen er mottatt – IKKE bestilt/);
-  assert.match(html, /booking\.js\?v=20261122-notice1/);
+  assert.match(js, /Ingen tid er reservert/);
+  assert.match(html, /booking\.js\?v=20261211-request-copy1/);
   assert.match(fs.readFileSync(path.join(__dirname, "../admin/foresporsler.html"), "utf8"),
     /foresporsler\.js\?v=20261122-snowmail1/);
 });

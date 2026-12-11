@@ -90,6 +90,7 @@ function service() {
 
 test("driver entry has no owner nav, invoice or admin credential", () => {
   assert.match(html, /type="password"/);
+  assert.match(html, /Du får vaktkoden av den som gav deg brøytejobben/);
   assert.doesNotMatch(html, /admin-shell|admin\.css|faktura|Fiken/i);
   assert.doesNotMatch(script, /localStorage.setItem\(TOKEN_KEY|location\.(search|hash)/);
 });
@@ -116,7 +117,7 @@ test("two-stop shift persists exact offline operation IDs and times through relo
   await h.get("driver-action").trigger("click");
   clock.now = "2026-12-10T08:11:00Z";
   await h.get("driver-action").trigger("click");
-  assert.match(h.get("driver-sync").textContent, /Offline.*2 registrering/);
+  assert.match(h.get("driver-sync").textContent, /Utan nett.*2 lagra.*ikkje stadfesta/);
   assert.equal(h.get("driver-logout").disabled, true);
   const [pendingValue] = local.values();
   assert.doesNotMatch(pendingValue, /Fiktiv|Dømeveg|sd1_/);
@@ -127,10 +128,11 @@ test("two-stop shift persists exact offline operation IDs and times through relo
 
   h = harness(clock, session, local, backend);
   await delay();
-  assert.match(h.get("driver-sync").textContent, /Offline.*2 registrering/);
+  assert.match(h.get("driver-sync").textContent, /Utan nett.*2 lagra.*ikkje stadfesta/);
   assert.equal(h.get("route-title").textContent, "Ingen fleire stopp i køen");
   await h.connect(true);
   assert.equal(h.get("driver-sync").textContent, "Alt er synkronisert");
+  assert.match(h.get("driver-message").textContent, /Brøytetida er lagra i systemet/);
   assert.equal(local.values().length, 0);
   assert.equal(backend.sent.length, 4);
   assert.deepEqual(backend.sent.slice(2).map((x) => x.operationId), pending.map((x) => x.body.operationId));

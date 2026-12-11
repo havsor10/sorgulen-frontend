@@ -97,45 +97,52 @@
     }).join("");
   }
 
+  const queueTools=window.SorgulenHomeQueue;
+  let taskFilter="all";
   function actionTasks(){
-    const activeId=home?.activeWorkOrder?._id?String(home.activeWorkOrder._id):"";
-    const seen=new Set();
-    return (home?.overview?.tasks||[]).filter((task)=>{
-      if(!task?.actionLabel||(!task?.href&&!task?.assistantAction))return false;
-      if(activeId&&task.priority!=="critical"&&String(task.href||"").includes(activeId))return false;
-      // Same customer and same action can still represent different real bookings.
-      // Use backend identity so no actionable item disappears from the list.
-      const key=task.id ? "id:"+task.id : [task.href||"",task.actionLabel||"",task.title||""].join("|");
-      if(seen.has(key))return false;
-      seen.add(key);
-      return true;
-    });
+    return queueTools.visibleTasks(home?.overview?.tasks, home?.activeWorkOrder?._id);
+  }
+
+  function renderTaskFilters(tasks){
+    const filters=el("taskFilters");
+    if(!filters)return;
+    filters.hidden=!tasks.length;
+    const focused=document.activeElement?.dataset?.taskFilter;
+    filters.innerHTML=queueTools.filters.map(([key,label])=>{
+      const count=tasks.filter((task)=>queueTools.matches(task,key)).length;
+      return `<button type="button" data-task-filter="${key}" aria-pressed="${taskFilter===key}">${label} <span>${count}</span></button>`;
+    }).join("");
+    if(focused)filters.querySelector(`[data-task-filter="${focused}"]`)?.focus();
   }
 
   function taskMarkup(task){
     const priority=["critical","high","medium","low"].includes(task.priority)?task.priority:"medium";
     const status=task.statusLabel||(priority==="critical"?"MÅ GJØRES NÅ":"KREVER HANDLING");
-    const content=`<span class="priority-dot ${escapeHtml(priority)}"></span><div><span class="task-status">${escapeHtml(status)}</span><h3>${escapeHtml(task.title||"Krever handling")}</h3><p>${escapeHtml(task.detail||"")}${task.ageDays?` · ${task.ageDays} dager`:""}</p></div><span class="task-go">${escapeHtml(task.actionLabel||"Åpne")} ›</span>`;
+    const content=`<span class="priority-dot ${escapeHtml(priority)}"></span><div><span class="task-status">${escapeHtml(queueTools.sourceLabel(task))} · ${escapeHtml(status)}</span><h3>${escapeHtml(task.title||"Krever handling")}</h3><p>${escapeHtml(task.detail||"")}${task.ageDays?` · ${task.ageDays} dager`:""}</p></div><span class="task-go">${escapeHtml(task.actionLabel||"Åpne")} ›</span>`;
     const action=task.assistantAction;
     const main=action?.kind==="publish_next_work"&&action.workOrderId
       ? `<button type="button" class="task-item task-item-button" data-assistant-action="publish_next_work" data-work-order-id="${escapeHtml(action.workOrderId)}" data-start="${escapeHtml(action.start||"")}" data-end="${escapeHtml(action.end||action.start||"")}" data-customer="${escapeHtml(action.customerName||"kunden")}" data-message="${escapeHtml(action.customerMessage||"")}">${content}</button>`
       : `<a class="task-item" href="${escapeHtml(task.href||"hjem.html")}">${content}</a>`;
     // Separate kontroller: ingen knapper inni lenker, og ingen utilsiktet navigering.
     const controls=task.id
-      ? `<div class="task-row-actions"><button type="button" data-resolve-task="${escapeHtml(task.id)}" data-disposition="handled">✓ Ordnet</button><button type="button" data-resolve-task="${escapeHtml(task.id)}" data-disposition="dismissed">× Fjern varsel</button></div>`
+      ? `<details class="task-row-actions"><summary>Varselval</summary><button type="button" data-resolve-task="${escapeHtml(task.id)}" data-disposition="handled">✓ Ordnet</button><button type="button" data-resolve-task="${escapeHtml(task.id)}" data-disposition="dismissed">× Fjern varsel</button></details>`
       : "";
     return `<article class="task-row ${escapeHtml(priority)}">${main}${controls}</article>`;
   }
 
   function renderTasks(){
-    const tasks=actionTasks();
+    const allTasks=actionTasks();
+    if(!allTasks.length)taskFilter="all";
+    renderTaskFilters(allTasks);
+    const tasks=allTasks.filter((task)=>queueTools.matches(task,taskFilter));
     const title=el("tasksTitle");
     const panel=el("followupPanel");
     if(panel){
-      panel.classList.toggle("has-actions",tasks.length>0);
-      panel.classList.toggle("has-urgent",tasks.some((task)=>["critical","high"].includes(task.priority)));
+      panel.classList.toggle("has-actions",allTasks.length>0);
+      panel.classList.toggle("has-urgent",allTasks.some((task)=>["critical","high"].includes(task.priority)));
     }
-    if(title)title.textContent=tasks.length?tasks.length+" ting å ordne":"Alt er under kontroll";
+    if(title)title.textContent=allTasks.length?allTasks.length+" ting å ordne · det som hastar mest står først":"Ingen opne saker akkurat no";
+    if(!tasks.length&&allTasks.length){taskList.innerHTML='<div class="empty-home">Ingen opne saker i denne kategorien.</div>';return;}
     if(!tasks.length){taskList.innerHTML='<div class="empty-home">Ingenting krever handling akkurat nå.</div>';return;}
     const visible=tasksExpanded?tasks:tasks.slice(0,3);
     taskList.innerHTML=visible.map(taskMarkup).join("")+(tasks.length>3?`<button type="button" class="task-more" data-task-more>${tasksExpanded?"Vis færre":"Vis alle ("+tasks.length+")"}</button>`:"");
@@ -194,6 +201,7 @@
     setStatus(workWarning,workWarning?"error":"");
     const title=el("tasksTitle");
     if(title)title.textContent="Kontrollerer varslingar…";
+    if(el("taskFilters"))el("taskFilters").hidden=true;
     taskList.innerHTML='<div class="empty-home">Hentar oppfølgingssaker…</div>';
     try {
       const result=await api("/admin/assistant/overview");
@@ -249,6 +257,8 @@
     if(resolver){e.preventDefault();resolveTask(resolver);return;}
     const restore=e.target.closest("[data-restore-task]");
     if(restore){e.preventDefault();restoreTask(restore);return;}
+    const filter=e.target.closest("[data-task-filter]");
+    if(filter){taskFilter=filter.dataset.taskFilter;tasksExpanded=false;renderTasks();return;}
     const more=e.target.closest("[data-task-more]");
     if(more){tasksExpanded=!tasksExpanded;renderTasks();return;}
     const assistant=e.target.closest('[data-assistant-action="publish_next_work"]');

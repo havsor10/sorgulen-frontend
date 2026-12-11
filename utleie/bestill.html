@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0f18">
   <meta name="robots" content="noindex,follow">
-  <title>Bestill utleie | Sørgulen Industriservice</title>
+  <title>Leieforespørsel | Sørgulen Industriservice</title>
   <meta name="description" content="Velg utleieprodukt, leieperiode og send forespørsel til Sørgulen Industriservice i Florø.">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/utleie/bestill.css?v=20261204-overnight">
@@ -13,22 +13,22 @@
   <script src="/maintenance.js" defer></script>
   <script src="/config.js" defer></script>
   <script src="/app.js" defer></script>
-  <script src="/utleie/bestill.js?v=20261204-overnight" defer></script>
+  <script src="/utleie/bestill.js?v=20261211-summary1" defer></script>
 </head>
 <body>
   <header>
     <div class="bar">
       <a href="/" class="logo"><img src="/assets/logo.png" alt="" width="34" height="34"><b>Sørgulen&nbsp;Industriservice</b></a>
-      <nav aria-label="Hovedmeny"><a href="/">Hjem</a><a href="/utleie/" class="active">Utleie</a><a href="/kontakt.html">Kontakt</a></nav>
+      <nav aria-label="Hovedmeny"><a href="/index.html#tjenester">Tjenester</a><a href="/utleie/index.html">Utleie</a><a href="/prisestimat.html">Få prisestimat</a><a href="/kontakt.html">Kontakt</a></nav>
       <button class="hamburger" id="hamburger" aria-label="Meny" aria-controls="menuPanel" aria-expanded="false">☰</button>
     </div>
-    <div class="menu-panel" id="menuPanel"><a href="/">Hjem</a><a href="/utleie/">Utleie</a><a href="/kontakt.html">Kontakt</a></div>
+    <div class="menu-panel" id="menuPanel"><a href="/index.html#tjenester">Tjenester</a><a href="/utleie/index.html">Utleie</a><a href="/prisestimat.html">Få prisestimat</a><a href="/kontakt.html">Kontakt</a></div>
   </header>
   <main class="rental-booking-main">
     <nav class="rental-crumb" aria-label="Brødsmulesti"><a href="/">Hjem</a><span>/</span><a href="/utleie/">Utleie</a><span>/</span><span>Leieforespørsel</span></nav>
     <div class="rental-head">
-      <div><span class="rental-eyebrow">Sørgulen Industriservice · Florø</span><h1 id="rentalHeading">Lei utstyr på nett</h1>
-        <p>Velg periode, kontroller om utstyret er ledig og send inn forespørselen. Du får svar når vi har behandlet bestillingen.</p></div>
+      <div><span class="rental-eyebrow">Sørgulen Industriservice · Florø</span><h1 id="rentalHeading">Be om å leie utstyr</h1>
+        <p>Velg periode, kontroller om utstyret er ledig og send inn forespørselen. Utstyret er ikke reservert før du får en bekreftelse.</p></div>
       <span class="rental-process-tag">Ingen forskuddsbetaling</span>
     </div>
     <div id="rentalLoading" class="rental-info" role="status">Henter produktinformasjon …</div>
@@ -52,9 +52,8 @@
             <label for="rentalEnd">Returdato (til)<input id="rentalEnd" type="date" required></label>
             <label for="rentalQuantity" id="rentalQuantityLabel" hidden>Antall driller<select id="rentalQuantity"><option value="1">1 drill</option><option value="2">2 driller</option><option value="3">3 driller</option></select></label>
           </div>
-          <p id="rentalHandover" class="rental-muted" aria-live="polite"></p>
           <div id="rentalCalendarStatus" class="rental-info" aria-live="polite">Velg dato for å se om utstyret er ledig.</div>
-          <div class="rental-summary" aria-live="polite"><span>Leiepris for valgt periode</span><strong id="rentalQuote">Velg periode</strong><small id="rentalQuoteNote">Endelig pris og utlevering avtalast før bekreftelse.</small></div>
+          <div class="rental-summary" aria-live="polite"><span>Leiepris for valgt periode</span><strong id="rentalQuote">Velg periode</strong><small id="rentalHandover"></small><small id="rentalQuoteNote">Endelig pris og utlevering avtalast før bekreftelse.</small></div>
           <div class="rental-form-top rental-second-step"><span class="rental-step">2</span><div><h2>Dine kontaktopplysninger</h2><p>Vi bruker opplysningene for å følge opp utleien.</p></div></div>
           <div class="rental-fields">
             <label for="rentalCustomerName">Fullt navn<input id="rentalCustomerName" autocomplete="name" maxlength="120" required placeholder="Ditt navn"></label>
@@ -64,14 +63,15 @@
           </div>
           <label class="rental-consent"><input id="rentalConsent" type="checkbox" required><span>Eg har lese <a href="/vilkar.html" target="_blank" rel="noopener">vilkåra</a> og forstår at dette er ei førespurnad som må stadfestast av Sørgulen Industriservice. <a href="/personvern.html" target="_blank" rel="noopener">Personvern</a>.</span></label>
           <div id="rentalFormMessage" role="alert" class="rental-info rental-error" hidden></div>
-          <button id="rentalSubmit" class="rental-submit" type="submit" disabled>Send leieforespørsel</button>
+          <button id="rentalSubmit" class="rental-submit" type="submit" aria-describedby="rentalDisabledReason" disabled>Send leieforespørsel</button>
+          <p id="rentalDisabledReason" class="rental-small-print" role="status">Velg leieperiode for å kunne sende.</p>
           <p class="rental-small-print">Ingen betaling no. Du får e-post når førespurnaden er mottatt, og ei ny melding når leieperioden er avklart.</p>
         </form>
       </section>
     </div>
     <section id="rentalSuccess" class="rental-success" role="status" aria-live="polite" hidden>
       <span class="rental-success-mark">✓</span>
-      <h2>Førespurnaden er mottatt!</h2>
+      <h2 tabindex="-1">Førespurnaden er mottatt!</h2>
       <p id="rentalSuccessText"></p>
       <p>Utstyret er ikkje reservert før leigeperioden er stadfesta. Du får svar på e-post.</p>
       <a class="rental-submit rental-success-link" href="/utleie/">Tilbake til utleigeoversikta</a>

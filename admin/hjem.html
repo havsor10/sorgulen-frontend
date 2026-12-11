@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/logo.png">
   <link rel="stylesheet" href="admin.css?v=20260904-clickfix2">
-  <link rel="stylesheet" href="hjem.css?v=20261031-dismissals1">
+  <link rel="stylesheet" href="hjem.css?v=20261211-queue1">
   <link rel="stylesheet" href="home-working-cards.css?v=20261117-fast1">
   <link rel="stylesheet" href="admin-shell.css?v=20261028-simple1">
 </head>
@@ -21,28 +21,28 @@
 
   <main class="admin-main admin-main--narrow home-main">
     <header class="admin-page-header">
-      <div><p class="admin-eyebrow">Arbeidsdagen din</p><h1>Mine aktive oppdrag</h1><p>Vel ein kunde for å arbeide. Full registrering og redigering ligg under Mer.</p></div>
+      <div><p class="admin-eyebrow">Arbeidsdagen din</p><h1>I dag</h1><p>Fortsett eit oppdrag eller ta det som hastar mest.</p></div><a class="home-queue-jump" href="#handling">Må handterast ↓</a>
     </header>
     <div id="homeStatus" class="home-status" role="status" aria-live="polite">Kontrollerer status…</div>
 
     <section id="ongoingSection" aria-labelledby="ongoingTitle">
-      <div class="section-title-row home-work-heading"><div><p class="eyebrow">Pågåande arbeid</p><h2 id="ongoingTitle">Kundar under arbeid <span id="workingCount" class="home-work-count">0</span></h2></div><a href="oppdrag.html" class="quiet-link">Alle oppdrag</a></div>
+      <div class="section-title-row home-work-heading"><div><p class="eyebrow">Mine aktive oppdrag</p><h2 id="ongoingTitle">Kundar under arbeid <span id="workingCount" class="home-work-count">0</span></h2></div><a href="oppdrag.html" class="quiet-link">Alle oppdrag</a></div>
       <div class="home-work-legend" aria-label="Fargeforklaring"><span class="legend-working"><i aria-hidden="true"></i> Arbeid pågår</span><span class="legend-paused"><i aria-hidden="true"></i> Pausa</span><span class="legend-stopped"><i aria-hidden="true"></i> Mellom økter</span></div>
       <div id="ongoingProjects" class="home-work-list" aria-live="polite"><p class="loading-card">Hentar aktive oppdrag…</p></div>
     </section>
 
-    <section id="handling" class="home-secondary-area">
-      <details id="followupPanel" class="home-followup-panel">
-        <summary><span class="home-followup-label"><span class="eyebrow">Automatisk kontroll</span><strong id="tasksTitle">Kontrollerer varslingar…</strong><small>Fakturering, førespurnader og annan oppfølging</small></span><span class="home-followup-arrow" aria-hidden="true">⌄</span></summary>
+    <section id="handling" class="home-secondary-area" aria-labelledby="queueHeading">
+      <div id="followupPanel" class="home-followup-panel">
+        <header class="home-queue-head"><div><h2 id="queueHeading">Må handterast</h2><p id="tasksTitle" role="status">Kontrollerer varslingar…</p></div><button id="refreshBtn" class="icon-action" type="button" aria-label="Kontroller arbeidskøen på nytt">↻</button></header>
         <div class="home-followup-body">
-          <div class="home-followup-actions"><span>Vel eit varsel for å opne rett handling.</span><button id="refreshBtn" class="icon-action" type="button" aria-label="Kontroller på nytt">↻</button></div>
+          <div id="taskFilters" class="home-queue-filters" role="group" aria-label="Filtrer arbeidskøen" hidden></div>
           <div id="taskList" class="task-list loading-card">Hentar gjøremål…</div>
           <details class="resolved-tasks-panel" id="resolvedTaskPanel">
             <summary>Skjulte varsler (<span id="resolvedTaskCount">0</span>) – vis og angre</summary>
             <div id="resolvedTaskList"><p class="empty-home">Hentar skjulte varsler…</p></div>
           </details>
         </div>
-      </details>
+      </div>
     </section>
 
   </main>
@@ -63,6 +63,7 @@
 
   <script src="../config.js?v=20260904-clickfix2"></script>
   <script src="work-order-time.js?v=20260918-session1"></script>
-  <script src="hjem.js?v=20261117-fast1"></script>
+  <script src="home-action-queue.js?v=20261211-queue1"></script>
+  <script src="hjem.js?v=20261211-queue1"></script>
 </body>
 </html>

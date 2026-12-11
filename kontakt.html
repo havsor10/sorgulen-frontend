@@ -31,51 +31,41 @@
         <b>Sørgulen&nbsp;Industriservice</b>
       </a>
       <nav aria-label="Hovedmeny">
-        <a href="index.html">Hjem</a>
-        <a href="om-oss.html">Om oss</a>
-        <!-- Legg til utleie-lenke etter tjenester -->
-        <a href="utleie/index.html">Utleie</a>
-        <a href="tilbud.html">Tilbud</a><a href="prisestimat.html">Få prisestimat</a>
-        <!-- Kontaktlenke -->
-        <a href="kontakt.html" class="active">Kontakt</a>
-        <a href="sporsmal.html">Spørsmål</a>
-        <a href="apningstider.html">Åpningstider</a>
-        <a href="feedback.html">Tilbakemelding</a>
+        <a href="/#tjenester">Tjenester</a>
+        <a href="/utleie/">Utleie</a>
+        <a href="/prisestimat.html">Få prisestimat</a>
+        <a href="/kontakt.html">Kontakt</a>
       </nav>
       <button class="hamburger" id="hamburger" aria-label="Meny" aria-controls="menuPanel" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="#cfe3ff" role="img" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
       </button>
     </div>
     <div class="menu-panel" id="menuPanel">
-      <a href="index.html">Hjem</a>
-      <a href="om-oss.html">Om oss</a>
-      <!-- Utleie-lenke i mobilmenyen -->
-      <a href="utleie/index.html">Utleie</a>
-      <a href="tilbud.html">Tilbud</a><a href="prisestimat.html">Få prisestimat</a>
-      <a href="kontakt.html" class="active">Kontakt</a>
-      <a href="sporsmal.html">Spørsmål</a>
-      <a href="apningstider.html">Åpningstider</a>
-      <a href="feedback.html">Tilbakemelding</a>
+      <a href="/#tjenester">Tjenester</a>
+      <a href="/utleie/">Utleie</a>
+      <a href="/prisestimat.html">Få prisestimat</a>
+      <a href="/kontakt.html">Kontakt</a>
     </div>
   </header>
 
-  <!-- HERO -->
-  <section class="hero" style="background-image: url('assets/hero-kontakt.jpg');">
-    <h2>Kontakt oss</h2>
-    <p>Vi er her for å hjelpe deg – ta kontakt for spørsmål eller bestillinger.</p>
-  </section>
-
-  <!-- INNHOLD -->
-  <section style="padding: 40px 20px; max-width: 900px; margin: auto; background-color: #0f1522; border-radius: 8px;">
-    <h3 style="color:#12c285;">Kontaktinformasjon</h3>
-    <p style="color:#d3d9e6;">
-      Telefon: 407&nbsp;30&nbsp;187<br>
-      E‑post: <a href="mailto:sor.industri@gmail.com" style="color:#2ea8ff;">sor.industri@gmail.com</a><br />
-      Adresse: Håvågen 16, 6905 Florø
-    </p>
-    <h3 style="color:#12c285; margin-top:25px;">Chat med oss</h3>
-    <p class="note">Bruk chat‑knappen nederst til høyre for å kontakte oss direkte. Vi svarer så snart vi kan.</p>
-  </section>
+  <main class="wrap" style="max-width:760px">
+    <h1>Kontakt oss</h1>
+    <p id="contactLead">Ring oss, send en e-post eller fortell oss hva du trenger hjelp med.</p>
+    <div class="btns">
+      <a class="btn primary" href="tel:+4740730187">Ring 407 30 187</a>
+      <a class="btn secondary" href="mailto:sor.industri@gmail.com">Send e-post</a>
+    </div>
+    <section class="card">
+      <h2>Vil du ha hjelp med en jobb?</h2>
+      <p>Beskriv oppdraget og legg gjerne ved bilder. Det er gratis og uforpliktende å spørre.</p>
+      <div class="btns">
+        <a class="btn primary" id="contactEstimate" href="/prisestimat.html">Få prisestimat</a>
+        <a class="btn secondary" href="/booking.html?service=Br%C3%B8yting">Sjekk brøytedato</a>
+        <a class="btn secondary" id="contactRental" href="/utleie/">Se utleieutstyr</a>
+      </div>
+    </section>
+    <p>Firmaadresse: Håvågen 16, 6905 Florø</p>
+  </main>
 
   <!-- FOOTER -->
 <!-- Mobilmeny -->
@@ -96,7 +86,6 @@
         </div>
         <div class="footer-pill-row">
           <span class="footer-pill">Brøyting</span>
-          <span class="footer-pill">Dekkskift</span>
           <span class="footer-pill">Utleie</span>
           <span class="footer-pill">Vedlikehold</span>
         </div>
@@ -107,7 +96,7 @@
         <h3>Kontakt</h3>
         <ul>
           <li><a href="mailto:sor.industri@gmail.com">sor.industri@gmail.com</a></li>
-          <li><a href="kontakt.html">Send forespørsel</a></li>
+          <li><a href="/prisestimat.html">Få prisestimat</a></li>
           <li><a href="booking.html">Bestill tjeneste</a></li>
         </ul>
       </div>
@@ -116,7 +105,6 @@
         <h3>Tjenester</h3>
         <ul>
           <li><a href="booking.html?service=Brøyting">Brøyting</a></li>
-          <li><a href="booking.html?service=Dekkskift">Dekkskift</a></li>
           <li><a href="utleie/index.html">Utleie</a></li>
         </ul>
       </div>

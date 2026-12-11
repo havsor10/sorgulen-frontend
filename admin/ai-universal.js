@@ -92,7 +92,10 @@
       <div class="saiu-status" id="saiuStatus"></div>
     </form>`;
 
-  document.body.append(backdrop, panel, launcher);
+  const menuSlot = document.getElementById("adminAssistantSlot");
+  document.body.append(backdrop, panel);
+  if (menuSlot) menuSlot.append(launcher);
+  else document.body.append(launcher);
 
   const messages = panel.querySelector("#saiuMessages");
   const input = panel.querySelector("#saiuInput");
@@ -119,6 +122,8 @@
     if (open) {
       renderHistory();
       window.setTimeout(() => input.focus(), 80);
+    } else if (menuSlot) {
+      window.SorgulenAdminShell?.focusMore();
     }
   }
 
@@ -523,7 +528,10 @@
     }
   }
 
-  launcher.addEventListener("click", () => setOpen(true));
+  launcher.addEventListener("click", () => {
+    if (menuSlot) window.SorgulenAdminShell?.closeMore();
+    setOpen(true);
+  });
   backdrop.addEventListener("click", () => setOpen(false));
   panel.querySelector("#saiuClose").addEventListener("click", () => setOpen(false));
   panel.querySelector("#saiuNew").addEventListener("click", () => {

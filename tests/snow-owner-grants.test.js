@@ -64,6 +64,7 @@ test("owner creates, copies separately and revokes a single shift grant; token s
   await f.get("grantCreate").listeners.submit({ preventDefault() {} });
   assert.deepEqual(JSON.parse(f.calls[1].body), { roundDate: f.get("grantDate").value, label: "Test <b>sjåfør</b>" });
   assert.equal(f.get("grantToken").value, "private-once-code");
+  assert.match(f.get("grantDateDisplay").textContent, /Vald dato: \d{1,2}\. \p{L}+ \d{4}/u);
   assert.equal(f.get("grantSecret").hidden, false);
   await f.get("grantCopyToken").listeners.click();
   await f.get("grantCopyLink").listeners.click();

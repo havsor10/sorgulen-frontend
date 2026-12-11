@@ -27,20 +27,20 @@
     <section class="snow-launch admin-card" aria-labelledby="grantHeading">
       <h2 id="grantHeading">Gi tilgang</h2>
       <form id="grantCreate" class="snow-form-grid" autocomplete="off">
-        <label>Dato for runda<input id="grantDate" name="roundDate" type="date" required></label>
+        <label>Dato for runda<input id="grantDate" name="roundDate" type="date" aria-describedby="grantDateDisplay" required><small id="grantDateDisplay" class="snow-muted" aria-live="polite"></small></label>
         <label>Namn på sjåfør<input id="grantLabel" name="label" type="text" maxlength="60" required autocomplete="off" placeholder="Til dømes Ola"></label>
-        <button id="grantSubmit" class="snow-primary wide" type="submit">Lag tilgangskode</button>
+        <button id="grantSubmit" class="snow-primary wide" type="submit">Lag vaktkode</button>
       </form>
     </section>
 
     <section id="grantSecret" class="snow-launch admin-card" aria-labelledby="grantSecretTitle" hidden>
-      <h2 id="grantSecretTitle">Send kode og lenkje privat</h2>
-      <p>Koden blir berre vist no. Den som får han, kan bruke sjåførtilgangen. Ikkje del adminnøkkelen.</p>
-      <label class="snow-field">Tilgangskode<input id="grantToken" type="text" readonly autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <h2 id="grantSecretTitle">Send vaktkode og lenkje privat</h2>
+      <p>Vaktkoden blir berre vist no. Den som får han, kan bruke sjåførtilgangen. Ikkje del adminnøkkelen.</p>
+      <label class="snow-field">Vaktkode<input id="grantToken" type="text" readonly autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <div class="snow-grants-actions">
-        <button id="grantCopyToken" class="snow-primary" type="button">Kopier koden</button>
+        <button id="grantCopyToken" class="snow-primary" type="button">Kopier vaktkoden</button>
         <button id="grantCopyLink" class="snow-secondary" type="button">Kopier sjåførlenkja</button>
-        <button id="grantHide" class="snow-secondary" type="button">Skjul koden</button>
+        <button id="grantHide" class="snow-secondary" type="button">Skjul vaktkoden</button>
       </div>
       <p class="snow-grants-link"><a id="grantDriverLink" href="broytesjafor.html" rel="noreferrer">Opne sjåførsida</a></p>
       <p id="grantExpiry" class="snow-muted"></p>
@@ -56,6 +56,6 @@
     </section>
   </main>
   <script src="../config.js?v=20260904-snow1"></script>
-  <script src="broyte-tilgang.js?v=1"></script>
+  <script src="broyte-tilgang.js?v=20261211-vaktkode1"></script>
 </body>
 </html>

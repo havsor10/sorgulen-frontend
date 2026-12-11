@@ -328,11 +328,12 @@ document.querySelectorAll('.book-service-btn').forEach((btn) => {
           : '<img src="../assets/logo.png" alt="' + esc(item.title) + '" loading="lazy" decoding="async" style="object-fit:contain;padding:30px">';
         var article = document.createElement("article");
         article.className = "rental-card ai-published-card";
+        article.dataset.rentalCategory = typeof item.category === "string" ? item.category : "";
         article.dataset.aiContent = item.slug || "";
         article.innerHTML = '<div class="media">' + image + '<span class="price-badge">' + esc(priceText(item)) + '</span></div>' +
           '<div class="content"><h3>' + esc(item.title) + '</h3><div class="meta">' + esc(item.summary || item.description || "") + '</div>' +
           '<div class="mini-specs">' + specs + '</div><div class="actions"><a href="produkt.html?slug=' + encodeURIComponent(item.slug || "") + '" class="btn primary">Se pris og info</a>' +
-          '<a href="/utleie/bestill/' + encodeURIComponent(item.slug || "") + '" class="btn">Bestill</a></div></div>';
+          '<a href="/utleie/bestill/' + encodeURIComponent(item.slug || "") + '" class="btn">Be om leie</a></div></div>';
         grid.appendChild(article);
       });
     });
@@ -449,7 +450,7 @@ document.querySelectorAll('.book-service-btn').forEach((btn) => {
       '<aside class="ai-detail-panel">' + (item.badgeLabel ? '<span class="ai-content-badge">' + esc(item.badgeLabel) + "</span>" : "") +
       "<h1>" + esc(item.title) + "</h1><p>" + esc(item.summary || "") + "</p>" +
       '<div class="ai-detail-price">' + esc(priceText(item)) + '</div><div class="ai-detail-description">' + esc(item.description || "") + '</div>' +
-      '<a class="btn primary" href="' + (kind === "rental" ? "/utleie/bestill/" + encodeURIComponent(item.slug || "") : esc(safeHref(item.cta && item.cta.url, fallback))) + '">' + (kind === "rental" ? "Velg dato og bestill" : esc((item.cta && item.cta.label) || "Send forespørsel")) + '</a>' +
+      '<a class="btn primary" href="' + (kind === "rental" ? "/utleie/bestill/" + encodeURIComponent(item.slug || "") : esc(safeHref(item.cta && item.cta.url, fallback))) + '">' + (kind === "rental" ? "Be om leie" : esc((item.cta && item.cta.label) || "Send forespørsel")) + '</a>' +
       (kind === "rental" ? ' <a class="btn" href="' + esc(safeHref(item.cta && item.cta.url, fallback)) + '">Still spørsmål</a>' : '') + "</aside></div>";
     document.title = (item.seo && item.seo.title) || item.title + " | Sørgulen Industriservice";
     var meta = document.querySelector('meta[name="description"]');
@@ -507,7 +508,7 @@ document.querySelectorAll('.book-service-btn').forEach((btn) => {
       const main = document.querySelector(".product-panel .btn-group a.btn.primary");
       if (main) {
         main.href = "/utleie/bestill/" + match[1];
-        main.textContent = "Velg dato og bestill";
+        main.textContent = "Be om leie";
       }
     }
     document.querySelectorAll(".rental-grid .rental-card").forEach(function (card) {
@@ -521,7 +522,7 @@ document.querySelectorAll('.book-service-btn').forEach((btn) => {
       const book = document.createElement("a");
       book.className = "btn rental-book-direct";
       book.href = "/utleie/bestill/" + file[1];
-      book.textContent = "Bestill";
+      book.textContent = "Be om leie";
       info.parentElement.appendChild(book);
     });
   }

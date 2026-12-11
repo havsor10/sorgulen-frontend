@@ -25,6 +25,7 @@ test("resolved notifications use authenticated backend and can be restored", () 
 
 
 test("admin does not merge distinct alerts that share title and action", () => {
-  assert.match(js, /task\.id\s*\?\s*"id:"\s*\+\s*task\.id/);
-  assert.match(js, /seen\.add\(key\)/);
+  const {visibleTasks} = require("../admin/home-action-queue.js");
+  const base = {type:"booking", title:"Same title", href:"admin-dashboard.html", actionLabel:"Open"};
+  assert.deepEqual(visibleTasks([{...base,id:"a"},{...base,id:"b"},{...base,id:"a"}]).map(t=>t.id), ["a","b"]);
 });

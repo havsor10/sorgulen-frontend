@@ -1365,3 +1365,9 @@ img[src*="buskrydder-gresstrimmer-43cc"] {
     font-size:13px;
   }
 }
+
+@media (max-width: 620px) {
+  .bar .logo b { max-width:none; white-space:normal; overflow:visible; line-height:1.15; }
+  #hjem.premium-hero { min-height:0; }
+  #hjem .premium-hero-inner { padding-top:44px; padding-bottom:42px; }
+}

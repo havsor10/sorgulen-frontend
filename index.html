@@ -34,7 +34,7 @@
 }
 </script>
 
-  <link rel="stylesheet" href="style.css?v=20261111-badge1" />
+  <link rel="stylesheet" href="style.css?v=20261211-mobile1" />
   <link rel="stylesheet" href="maintenance.css" />
   <script src="maintenance.js" defer></script>
 
@@ -102,13 +102,10 @@
       </a>
 
       <nav aria-label="Hovedmeny">
-        <a href="index.html">Hjem</a>
-        <a href="om-oss.html">Om oss</a>
-        <a href="utleie/index.html">Utleie</a>
-        <a href="tilbud.html">Tilbud</a><a href="prisestimat.html">Få prisestimat</a>
-        <a href="kontakt.html" aria-label="Kontakt oss">Kontakt</a>
-        <a href="sporsmal.html">Spørsmål</a>
-        <a href="apningstider.html">Tilgjengelighet</a>
+        <a href="/#tjenester">Tjenester</a>
+        <a href="/utleie/">Utleie</a>
+        <a href="/prisestimat.html">Få prisestimat</a>
+        <a href="/kontakt.html">Kontakt</a>
       </nav>
 
       <button class="hamburger" id="hamburger" aria-label="Meny" aria-controls="menuPanel" aria-expanded="false">
@@ -117,49 +114,41 @@
     </div>
 
     <div class="menu-panel" id="menuPanel">
-      <a href="index.html">Hjem</a>
-      <a href="om-oss.html">Om oss</a>
-      <a href="utleie/index.html">Utleie</a>
-      <a href="tilbud.html">Tilbud</a><a href="prisestimat.html">Få prisestimat</a>
-      <a href="kontakt.html" aria-label="Kontakt oss">Kontakt</a>
-      <a href="sporsmal.html">Spørsmål</a>
-      <a href="apningstider.html">Tilgjengelighet</a>
+      <a href="/#tjenester">Tjenester</a>
+      <a href="/utleie/">Utleie</a>
+      <a href="/prisestimat.html">Få prisestimat</a>
+      <a href="/kontakt.html">Kontakt</a>
     </div>
   </header>
 
   <section id="hjem" class="hero premium-hero">
     <div class="hero-inner premium-hero-inner">
-      <div class="hero-copy reveal-on-load">
-        <span class="eyebrow">Lokalt • effektivt • trygt</span>
+      <div class="hero-copy">
+        <span class="eyebrow">Florø og Kinn</span>
         <h1>Sørgulen Industriservice</h1>
-        <p class="lead">Lokal hjelp for private og bedrifter i Florø og Kinn. Vi utfører brøyting, småjobber, vedlikehold, montering, rydding, takrennerens og andre mindre oppdrag som normalt kan gjennomføres i løpet av én arbeidsdag.</p>
+        <p class="lead">Brøyting, praktiske småjobber, utleie og industriservice for private og bedrifter.</p>
         <div class="btns hero-actions">
-          <a href="booking.html?service=Brøyting" class="btn primary hero-cta">Bestill tjeneste</a>
-          <a href="prisestimat.html" class="btn secondary">Få prisestimat</a>
+          <a href="booking.html?service=Brøyting" class="btn primary hero-cta">Sjekk brøytedato</a>
+          <a href="/prisestimat.html" class="btn secondary">Få prisestimat</a>
+          <a href="/utleie/" class="btn secondary">Lei utstyr</a>
         </div>
         <div class="trust-row" aria-label="Nøkkelfordeler">
           <div class="trust-pill"><strong>Ingen forskudd</strong><span>Betaling etter utført arbeid</span></div>
-          <div class="trust-pill"><strong>Lokal service</strong><span>Florø og omegn</span></div>
-          <div class="trust-pill"><strong>E-postbekreftelse</strong><span>Trygg bookingflyt</span></div>
+
+
         </div>
       </div>
-      <aside class="hero-panel reveal-on-load" aria-label="Fordeler for kunde">
+      <aside class="hero-panel" aria-label="Fordeler for kunde">
         <span class="panel-kicker">Rask og ryddig hjelp</span>
         <h2>Brøyting – 350 kr oppmøte + 650 kr/time</h2>
-        <p>Bestill brøyting direkte, eller send bilder og beskrivelse for et uforpliktende prisestimat på andre oppdrag.</p>
-        <div class="panel-grid">
-          <span>Ledige tider</span>
-          <span>Ryddig oppfølging</span>
-          <span>Trygg bestilling</span>
-          <span>Lokal service</span>
-        </div>
+        <p>Velg dato for å se om du kan bestille direkte eller sende en forespørsel.</p>
       </aside>
     </div>
   </section>
 
   <section id="tjenester" class="wrap">
     <div class="section-title">
-      <div><span class="eyebrow small">Tjenesteportefølje</span><h2>Våre tjenester</h2></div>
+      <div><span class="eyebrow small">Dette kan vi hjelpe med</span><h2>Våre tjenester</h2></div>
       <a href="#andre-oppdrag" class="btn secondary">Andre oppdrag</a>
     </div>
 
@@ -176,7 +165,7 @@
           <h3>Brøyting</h3>
           <div class="meta">Oppkjørsler, adkomst og parkering. Rask utrykning ved snøfall.</div>
           <div class="actions">
-            <a href="booking.html?service=Brøyting" class="btn primary">Bestill</a>
+            <a href="booking.html?service=Brøyting" class="btn primary">Sjekk brøytedato</a>
             <a href="tjenester/broyting-pris-info.html" class="btn">Pris og info</a>
           </div>
         </div>
@@ -212,7 +201,7 @@
           <h3>Takrennevask og rens</h3>
           <div class="meta">Rens og spyling av takrenner og nedløp. Fjerner løv, mose og annet som kan føre til tette renner og vannskader.</div>
           <div class="actions">
-            <a href="kontakt.html?service=Takrennevask%20og%20rens" class="btn primary">Send forespørsel</a>
+            <a href="/prisestimat.html?service=Takrennevask%20og%20rens" class="btn primary">Send forespørsel</a>
             <a href="tjenester/takrennevask-pris-info.html" class="btn">Pris og info</a>
           </div>
         </div>
@@ -230,7 +219,7 @@
           <h3>Vask av søppeldunker</h3>
           <div class="meta">Grundig rengjøring og desinfisering av søppeldunker. Fjerner lukt, smuss og bakterier og gir en renere og mer hygienisk hverdag.</div>
           <div class="actions">
-            <a href="kontakt.html?service=Vask%20av%20s%C3%B8ppeldunker" class="btn primary">Send forespørsel</a>
+            <a href="/prisestimat.html?service=Vask%20av%20s%C3%B8ppeldunker" class="btn primary">Send forespørsel</a>
             <a href="tjenester/dunkvask-pris-info.html" class="btn">Pris og info</a>
           </div>
         </div>

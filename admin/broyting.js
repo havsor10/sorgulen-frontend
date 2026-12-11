@@ -2,7 +2,7 @@
   "use strict";
 
   const API = (window.CONFIG && window.CONFIG.API_BASE_URL) || "https://sorgulen-backend-2.onrender.com/api";
-  const fieldEntry = new URLSearchParams(location.search).get("from") === "field";
+  const reviewDate = new URLSearchParams(location.search).get("runde");
   const ADMIN_KEY = "sorgulen_admin_key";
   const CACHE_KEY = "sorgulen_snow_state_v1";
   const PENDING_KEY = "sorgulen_snow_pending_v1";
@@ -14,7 +14,7 @@
 
   const state = { data: null, knownIds: new Set(), timer: null, poll: null, location: null, flushing: false, searchTimer: null };
   const els = {
-    noRound: $("#noRound"), activeRound: $("#activeRound"), otherRound: $("#snowOtherRound"), otherRoundDate: $("#snowOtherRoundDate"), notice: $("#snowNotice"), connection: $("#snowConnection"),
+    noRound: $("#noRound"), activeRound: $("#activeRound"), otherRound: $("#snowOtherRound"), otherRoundDate: $("#snowOtherRoundDate"), reviewLink: $("#snowReviewLink"), reviewNotice: $("#snowReviewNotice"), reviewDate: $("#snowReviewDate"), notice: $("#snowNotice"), connection: $("#snowConnection"),
     requests: $("#snowRequests"), requestCount: $("#snowRequestCount"), requestList: $("#snowRequestList"), requestMore: $("#snowRequestMore"),
     approved: $("#snowApproved"), approvedCount: $("#snowApprovedCount"), approvedList: $("#snowApprovedList"),
     inbox: $("#snowInbox"), inboxCount: $("#snowInboxCount"), inboxHint: $("#snowInboxHint"),
@@ -78,8 +78,11 @@
     const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
     return `${map.year}-${map.month}-${map.day}`;
   }
-  function isOtherFieldRound(round) {
-    return fieldEntry && Boolean(round) && round.roundDate !== today();
+  function isReviewRound(round) {
+    return Boolean(round && /^\d{4}-\d{2}-\d{2}$/.test(reviewDate || "") && round.roundDate === reviewDate && round.roundDate !== today());
+  }
+  function isOtherRound(round) {
+    return Boolean(round && round.roundDate !== today() && !isReviewRound(round));
   }
   function formatDuration(seconds) {
     const value = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -267,18 +270,29 @@
     renderEnquiries(data);
     renderInbox(data);
     state.knownIds = new Set([...(data.queue || []), ...(data.deferred || []), ...(data.done || []), ...(data.activeJob ? [data.activeJob] : [])].map((job) => String(job._id)));
-    const otherFieldRound = isOtherFieldRound(data.round);
-    if (newWebsite.length && !otherFieldRound) showNotice(`${newWebsite.length} ny ${newWebsite.length === 1 ? "nettbestilling" : "nettbestillinger"} lagt i køen.`, "success", 7000);
+    const otherRound = isOtherRound(data.round);
+    const reviewRound = isReviewRound(data.round);
+    $("#snowPageTitle").textContent = reviewRound ? "Avklar brøyterunde" : "Dagens brøyting";
+    els.reviewNotice.classList.toggle("hidden", !reviewRound);
+    if (reviewRound) els.reviewDate.textContent = formatDate(data.round.roundDate);
+    if (newWebsite.length && !otherRound && !reviewRound) showNotice(`${newWebsite.length} ny ${newWebsite.length === 1 ? "nettbestilling" : "nettbestillinger"} lagt i køen.`, "success", 7000);
 
     const hasRound = Boolean(data.round);
     els.noRound.classList.toggle("hidden", hasRound);
-    els.activeRound.classList.toggle("hidden", !hasRound || otherFieldRound);
-    els.otherRound.classList.toggle("hidden", !otherFieldRound);
-    if (otherFieldRound) {
+    els.activeRound.classList.toggle("hidden", !hasRound || otherRound);
+    els.otherRound.classList.toggle("hidden", !otherRound);
+    if (otherRound) {
       clearInterval(state.timer);
       closeModal();
       els.subline.textContent = "Ingen brøyterunde for i dag";
-      els.otherRoundDate.textContent = data.round.roundDate ? formatDate(data.round.roundDate) : "ukjend dato";
+      const date = data.round.roundDate;
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date || "");
+      els.otherRoundDate.textContent = validDate ? formatDate(date) : "ukjend dato";
+      els.reviewLink.classList.toggle("hidden", !validDate);
+      if (validDate) {
+        els.reviewLink.href = `broyting.html?runde=${encodeURIComponent(date)}`;
+        els.reviewLink.textContent = date < today() ? "Avklar gammal runde" : "Sjå komande runde";
+      }
       els.activeJob.innerHTML = "";
       els.nextJob.innerHTML = "";
       els.queue.innerHTML = "";
@@ -286,9 +300,9 @@
       els.done.innerHTML = "";
       return;
     }
-    if (!hasRound) { clearInterval(state.timer); els.subline.textContent = "Én kø. Ett neste steg."; return; }
+    if (!hasRound) { clearInterval(state.timer); els.subline.textContent = "Ingen brøyterunde for i dag"; return; }
 
-    els.subline.textContent = `${data.round.title || "Brøyterunde"} · ${data.round.roundDate || ""}`;
+    els.subline.textContent = `${reviewRound ? "Anna brøyterunde" : "Brøyterunde"} · ${formatDate(data.round.roundDate)}`;
     els.activeJob.classList.toggle("hidden", !data.activeJob);
     els.activeJob.innerHTML = activeMarkup(data.activeJob);
     els.nextJob.innerHTML = data.activeJob ? `<div class="snow-focus-kicker"><span>NESTE ETTER DENNE</span></div>${data.nextJob ? `<h2>${esc(data.nextJob.customerSnapshot?.name || "Kunde")}</h2><p class="snow-address">${esc(data.nextJob.customerSnapshot?.address || "")}</p>` : "<h2>Køen er tom</h2>"}` : nextMarkup(data.nextJob);
@@ -629,7 +643,14 @@
   }
 
   const startForm = $("#startRoundForm");
-  startForm.elements.roundDate.value = today();
+  const startDate = startForm.elements.roundDate;
+  const startDateLabel = $("#snowRoundDateDisplay");
+  function showStartDate() {
+    startDateLabel.textContent = startDate.value ? `Vald dato: ${formatDate(startDate.value)}` : "Vel ein dato.";
+  }
+  startDate.value = today();
+  showStartDate();
+  startDate.addEventListener?.("change", showStartDate);
   startForm.elements.defaultPricingMode.addEventListener("change", () => $("#roundFixedWrap").classList.toggle("hidden", startForm.elements.defaultPricingMode.value !== "fixed"));
   startForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -654,7 +675,7 @@
   document.addEventListener("click", async (event) => {
     const start = event.target.closest("[data-start-job]");
     if (start) {
-      if (isOtherFieldRound(state.data?.round)) { render(state.data, { fromServer: false }); return; }
+      if (isOtherRound(state.data?.round)) { render(state.data, { fromServer: false }); return; }
       const job = state.data?.nextJob;
       const name = job?.customerSnapshot?.name || "kunden";
       if (!confirm(`Ønsker du å starte en ny arbeidsøkt hos ${name}?`)) return;

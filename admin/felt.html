@@ -2,7 +2,7 @@
 <html lang="no">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d12">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/logo.png">
   <link rel="stylesheet" href="admin.css">
-  <link rel="stylesheet" href="felt.css?v=20261028-simple1">
+  <link rel="stylesheet" href="felt.css?v=20261211-field-hierarchy">
 </head>
 <body class="field-body">
   <header class="field-topbar">
@@ -41,7 +41,7 @@
         <div class="field-loading">Henter aktivt oppdrag…</div>
       </section>
 
-      <div id="fieldPulse" class="field-pulse" hidden></div>
+      <div id="fieldUrgent" class="field-pulse" hidden></div>
 
       <section class="field-section">
         <div class="field-section-head">
@@ -50,6 +50,8 @@
         </div>
         <div id="todayQueue" class="field-stack"><div class="field-loading">Henter oppdrag…</div></div>
       </section>
+
+      <div id="fieldPulse" class="field-pulse field-follow-up" hidden></div>
     </section>
 
     <section class="field-view" data-view="jobs" aria-labelledby="jobsTitle" hidden>
@@ -76,38 +78,20 @@
       <div id="fieldCustomers" class="field-stack"><div class="field-loading">Søk eller vent litt…</div></div>
     </section>
 
-    <section class="field-view" data-view="snow" aria-labelledby="snowTitle" hidden>
-      <div class="field-heading">
-        <div><p class="field-kicker">Sesongmodus</p><h1 id="snowTitle">Brøyting</h1></div>
-        <span class="field-chip">Neste byggetrinn</span>
-      </div>
-      <article class="field-card field-snow-card">
-        <div class="field-snow-icon">❄</div>
-        <h2>Stormmodus bygges her</h2>
-        <p>Denne delen blir laget for hektiske snødager: kø, nye henvendelser, kart, neste kunde, ett-trykks status og ekstremt rask registrering.</p>
-        <a class="field-primary-link" href="broyting.html?from=field">Åpne dagens brøyteadmin</a>
-      </article>
-      <article class="field-card field-roadmap-card">
-        <p class="field-kicker">Planlagt</p>
-        <div><strong>Nye henvendelser</strong><span>Registrer navn/adresse på sekunder.</span></div>
-        <div><strong>Smart kø</strong><span>Foreslå neste kunde uten å miste kontrollen.</span></div>
-        <div><strong>Brøyteflyt</strong><span>På vei → brøyter → ferdig → må tilbake.</span></div>
-      </article>
-    </section>
   </main>
 
   <nav class="field-nav" aria-label="Feltadmin">
     <button class="field-nav-item is-active" type="button" data-nav="today"><span class="field-nav-icon">⌂</span><span>I dag</span></button>
     <button class="field-nav-item" type="button" data-nav="jobs"><span class="field-nav-icon">◷</span><span>Oppdrag</span></button>
-    <button id="fieldPlusBtn" class="field-plus" type="button" aria-label="Registrer nytt"><span>+</span></button>
+    <button id="fieldPlusBtn" class="field-plus" type="button" aria-label="Registrer nytt" aria-haspopup="dialog" aria-controls="fieldActionSheet" aria-expanded="false"><span>+</span></button>
     <button class="field-nav-item" type="button" data-nav="customers"><span class="field-nav-icon">◎</span><span>Kunder</span></button>
-    <button class="field-nav-item" type="button" data-nav="snow"><span class="field-nav-icon">❄</span><span>Brøyting</span></button>
+    <a class="field-nav-item field-nav-link" href="broyting.html?from=field"><span class="field-nav-icon" aria-hidden="true">❄</span><span>Brøyting</span></a>
   </nav>
 
-  <div id="fieldSheetBackdrop" class="field-backdrop" hidden></div>
-  <aside id="fieldActionSheet" class="field-action-sheet" aria-hidden="true">
+  <div id="fieldSheetBackdrop" class="field-backdrop" aria-hidden="true" hidden></div>
+  <aside id="fieldActionSheet" class="field-action-sheet" role="dialog" aria-modal="true" aria-labelledby="fieldActionSheetTitle" hidden>
     <div class="field-sheet-grip"></div>
-    <div class="field-sheet-head"><div><p class="field-kicker">Hurtigregistrering</p><h2>Hva skjedde?</h2></div><button id="closeActionSheet" class="field-icon-btn" type="button" aria-label="Lukk">×</button></div>
+    <div class="field-sheet-head"><div><p class="field-kicker">Hurtigregistrering</p><h2 id="fieldActionSheetTitle" tabindex="-1">Hva skjedde?</h2></div><button id="closeActionSheet" class="field-icon-btn" type="button" aria-label="Lukk">×</button></div>
     <div class="field-action-grid">
       <button type="button" data-open="new-job"><span>＋</span><strong>Nytt oppdrag</strong><small>Kun navn er nødvendig</small></button>
       <button type="button" data-open="expense"><span>kr</span><strong>Utgift / kjøp</strong><small>Beløp, kunde og kvittering</small></button>
@@ -138,7 +122,7 @@
     <div class="field-modal-backdrop" data-close-modal></div>
     <section class="field-modal-card" role="dialog" aria-modal="true" aria-labelledby="fieldModalTitle">
       <div class="field-modal-head">
-        <div><p id="fieldModalKicker" class="field-kicker"></p><h2 id="fieldModalTitle">Registrer</h2></div>
+        <div><p id="fieldModalKicker" class="field-kicker"></p><h2 id="fieldModalTitle" tabindex="-1">Registrer</h2></div>
         <button id="closeFieldModal" class="field-icon-btn" type="button" aria-label="Lukk">×</button>
       </div>
       <form id="fieldForm">
@@ -152,6 +136,6 @@
   <script src="../config.js?v=20260922-felt1"></script>
   <script src="work-order-time.js?v=20260918-session1-audit1"></script>
   <script src="field-offline.js?v=20260924-offline1"></script>
-  <script src="felt.js?v=20261028-simple1-confirmation20261206-newcustomer" defer></script>
+  <script src="felt.js?v=20261211-field-hierarchy" defer></script>
 </body>
 </html>

@@ -16,8 +16,8 @@ test("firm mailbox is grouped under Må håndteres in complete admin", () => {
 });
 
 test("mailbox is AI-gated instead of mirroring Gmail", () => {
-  assert.match(html, /AI går gjennom firmamailen/);
-  assert.match(html, /Kun viktig/);
+  assert.match(html, /AI foreslår kva som bør følgjast opp/);
+  assert.match(html, /Sjå all firmamail i Gmail/);
   assert.match(html, /Krever handling/);
   assert.match(html, /Ferdig behandlet/);
   assert.doesNotMatch(html, /Andre nye/);
