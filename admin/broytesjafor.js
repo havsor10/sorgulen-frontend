@@ -102,6 +102,8 @@
     }
   }
 
+  const timeDrafts = new Map();
+
   function renderRequests() {
     const list = isShiftDay() ? model.server?.enquiries || [] : [];
     ui.enquiries.hidden = !list.length;
@@ -112,14 +114,25 @@
       const address = document.createElement("p");
       const date = document.createElement("p");
       const approve = document.createElement("button");
+      const label = document.createElement("label");
+      const time = document.createElement("input");
+      label.textContent = "Stadfesta klokkeslett ";
+      time.type = "time";
+      time.required = true;
+      time.value = timeDrafts.has(req._id) ? timeDrafts.get(req._id) : req.snowRequestedTime || "";
+      time.addEventListener("input", () => timeDrafts.set(req._id, time.value));
+      label.append(time);
       name.textContent = req.customerName || "Kunde";
       address.textContent = req.customerAddress || "";
       date.textContent = [formatDate(req.snowRequestedDate), req.snowRequestedTime && `Ønskt kl. ${req.snowRequestedTime}`].filter(Boolean).join(" · ");
       approve.type = "button";
-      approve.textContent = "Godkjenn og legg i kø";
+      approve.textContent = "Stadfest tid og legg i kø";
       approve.disabled = model.busy || !model.connected || model.blocked;
-      approve.addEventListener("click", () => approveRequest(req._id));
-      card.append(name, address, date, approve);
+      approve.addEventListener("click", () => {
+        if (!time.reportValidity()) return;
+        return approveRequest(req._id, time.value);
+      });
+      card.append(name, address, date, label, approve);
       ui["request-list"].append(card);
     }
   }
@@ -149,7 +162,7 @@
     title.textContent = model.blocked ? "Vakta er ikkje tilgjengeleg" : !model.server ? "Vent på tilkopling" : !currentDay && !active ? "Denne vaktkoden er ikkje for i dag" : blockedRound ? "Runda må frigjerast" : !round ? "Start brøyterunda" : active ? "Brøyting pågår" : job ? "Neste kunde" : "Ingen fleire stopp i køen";
     ui.name.textContent = showJob ? customer?.name || "Kunde" : "";
     ui.address.textContent = showJob ? customer?.address || "" : "";
-    ui.notes.textContent = showJob ? job.note || "" : blockedRound ? "Be Håvard sjå til den førre runda. Ingen gamle stopp vert starta her." : "";
+    ui.notes.textContent = showJob ? [job.scheduledTime ? `Avtalt kl. ${job.scheduledTime}` : "", job.note].filter(Boolean).join(" · ") : blockedRound ? "Be Håvard sjå til den førre runda. Ingen gamle stopp vert starta her." : "";
     ui.nav.hidden = !(showJob && customer?.address);
     if (ui.nav.hidden) ui.nav.removeAttribute("href");
     else {
@@ -212,14 +225,15 @@
     if (model.token) await sync();
   }
 
-  async function oneOnlineAction(path, mode) {
+  async function oneOnlineAction(path, mode, body = {}, requestId = "") {
     if (model.busy || model.blocked || !model.connected) return;
     model.busy = true;
     render();
     try {
-      const result = await api(path, {});
+      const result = await api(path, body);
       if (mode === "round") saveState(result, true);
       if (mode === "approve") {
+        if (requestId) timeDrafts.delete(requestId);
         msg(result.emailStatus === "sent" ? "Oppdraget er lagt i kø. Stadfestinga er sendt på e-post." : "Oppdraget er lagt i kø. E-post til kunden er ikkje stadfesta.");
       }
       try {
@@ -233,9 +247,9 @@
     } finally { model.busy = false; render(); }
   }
 
-  function approveRequest(id) {
+  function approveRequest(id, confirmedTime) {
     if (!id || !isShiftDay() || !model.server?.enquiries?.some((req) => req._id === id)) return;
-    return oneOnlineAction(`/enquiries/${encodeURIComponent(id)}/approve`, "approve");
+    return oneOnlineAction(`/enquiries/${encodeURIComponent(id)}/approve`, "approve", { confirmedTime }, id);
   }
 
   ui.login.addEventListener("submit", async (event) => {
@@ -266,6 +280,7 @@
   ui.logout.addEventListener("click", () => {
     if (model.busy || model.outbox.length) return;
     sessionStorage.removeItem(TOKEN_KEY);
+    timeDrafts.clear();
     sessionStorage.removeItem(CACHE_KEY);
     Object.assign(model, { token: "", key: "", server: null, blocked: false, connected: false });
     msg();

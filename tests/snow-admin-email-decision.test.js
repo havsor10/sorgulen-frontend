@@ -11,7 +11,7 @@ const flush = async () => {
   await new Promise(resolve => setImmediate(resolve));
 };
 
-function boot({ delivery = "sent" } = {}) {
+function boot({ delivery = "sent", confirmedTime = "19:30" } = {}) {
   let entry = {
     _id: "507f191e810c19729de860ea",
     status: "new",
@@ -37,7 +37,8 @@ function boot({ delivery = "sent" } = {}) {
   const fakeCard = {
     getAttribute(name) { if (name === "data-id") return entry._id; return ""; },
     querySelector(sel) {
-      if (sel === ".snowDecisionNote") return { value: "Vi tar kontakt." };
+      if (sel === ".snowDecisionNote") return { value: "Hold innkjøringen fri." };
+      if (sel === ".snowConfirmedTime") return { value: confirmedTime, focus() {} };
       return null;
     },
   };
@@ -55,6 +56,7 @@ function boot({ delivery = "sent" } = {}) {
       const body = JSON.parse(options.body);
       entry.status = body.decision === "approve" ? "accepted" : "declined";
       entry.snowDecisionNote = body.note;
+      entry.snowConfirmedTime = body.confirmedTime;
       entry.snowDecisionEmailStatus = delivery;
       return { ok: true, status: delivery === "sent" ? 200 : 202, json: async () => ({ ok: true, emailStatus: delivery }) };
     }
@@ -86,7 +88,7 @@ function boot({ delivery = "sent" } = {}) {
 test("workday snow requests show explicit approve/decline buttons instead of generic offer/invoice", async () => {
   const h = boot();
   await flush();
-  assert.match(h.html, /Godkjenn og send e-post/);
+  assert.match(h.html, /Stadfest tid og send e-post/);
   assert.match(h.html, /Avslå og send e-post/);
   assert.match(h.html, /BRØYTEFORESPØRSEL – IKKE AUTOMATISK BESTILLING/);
   assert.doesNotMatch(h.html, /data-action="accept"/);
@@ -110,7 +112,13 @@ for (const [action, decision, expectedStatus] of [
     assert.equal(writes[0].options.headers["x-admin-key"], "test-admin-key");
     const body = JSON.parse(writes[0].options.body);
     assert.equal(body.decision, decision);
-    assert.equal(body.note, "Vi tar kontakt.");
+    assert.equal(body.note, "Hold innkjøringen fri.");
+    assert.equal(body.confirmedTime, decision === "approve" ? "19:30" : undefined);
+    if (decision === "approve") {
+      assert.match(h.messages[0], /2026-12-31 kl\. 19:30/);
+      assert.match(h.html, /Stadfesta kl\. 19:30/);
+      assert.doesNotMatch(h.html, /data-action="snow-archive"/);
+    }
     assert.equal(h.messages.length, 1);
     assert.doesNotMatch(writes[0].url, /\/requests\/507/);
   });
@@ -144,5 +152,13 @@ test("booking page requires unconfirmed-acknowledgment before workday request", 
   assert.match(js, /Ingen tid er reservert/);
   assert.match(html, /booking\.js\?v=20261211-request-copy1/);
   assert.match(fs.readFileSync(path.join(__dirname, "../admin/foresporsler.html"), "utf8"),
-    /foresporsler\.js\?v=20261122-snowmail1/);
+    /foresporsler\.js\?v=20261211-stadfesta-tid1/);
+});
+
+test("approval with no confirmed time does not send any request", async () => {
+  const h = boot({ confirmedTime: "" });
+  await flush();
+  await h.click("snow-approve");
+  assert.equal(h.calls.filter(call => call.options.method).length, 0);
+  assert.match(h.statusMessage.textContent, /Vel tidspunktet/);
 });

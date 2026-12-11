@@ -117,7 +117,8 @@
   function restartClock() { clearInterval(state.timer); updateClock(); state.timer = setInterval(updateClock, 1000); }
 
   function badges(job) {
-    return `<span class="snow-source-badge">${esc(sourceLabel(job.sourceType))}</span><span class="snow-priority-badge ${esc(job.priority)}">${esc(priorityLabel(job.priority))}</span>`;
+    const time = job.scheduledTime ? `<span class="snow-source-badge">Kl. ${esc(job.scheduledTime)}</span>` : "";
+    return `${time}<span class="snow-source-badge">${esc(sourceLabel(job.sourceType))}</span><span class="snow-priority-badge ${esc(job.priority)}">${esc(priorityLabel(job.priority))}</span>`;
   }
   function activeMarkup(job) {
     if (!job) return "";
@@ -180,9 +181,9 @@
         <div>
           <strong>${esc(entry.customerName || "Kunde")}</strong>
           <span>${esc(entry.customerAddress || "Adresse manglar")}</span>
-          <span>Ønskt ${esc(formatDate(entry.snowRequestedDate))} kl. ${esc(entry.snowRequestedTime || "–")} – tidspunktet er ikkje reservert</span>
+          <span>${entry.snowConfirmedTime ? `Stadfesta ${esc(formatDate(entry.snowRequestedDate))} kl. ${esc(entry.snowConfirmedTime)} · blir lagt i kø når runda blir starta` : `Ønskt ${esc(formatDate(entry.snowRequestedDate))} kl. ${esc(entry.snowRequestedTime || "–")} · manglar stadfesta tid`}</span>
           ${entry.snowDecisionEmailStatus !== "sent" ? '<strong>VIKTIG: Kundesvar ikkje stadfesta sendt. Kontroller e-poststatus.</strong>' : ""}
-          <a class="snow-secondary snow-request-action" href="foresporsler.html?open=${id}">Følg opp / planlegg brøyting</a>
+          <a class="snow-secondary snow-request-action" href="foresporsler.html?open=${id}">Sjå førespurnaden</a>
         </div>
       </article>`;
     }).join("");

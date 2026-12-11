@@ -20,6 +20,7 @@ function harness(clock, session, local, backend) {
     const handlers = {};
     return {
       dataset: {}, children: [],
+      reportValidity() { return Boolean(this.value); },
       addEventListener: (event, cb) => { handlers[event] = cb; },
       trigger: async (event) => handlers[event]?.({ preventDefault() {} }),
       replaceChildren() { this.children = []; }, append(...children) { this.children.push(...children); },
@@ -65,7 +66,7 @@ function service() {
     _id: "stop-" + i, status: "queued", customerSnapshot: { name, address: i + " Dømeveg" },
   }));
   let activeJob = null;
-  let blockedRequests = [{ _id: "test-request", customerName: "Test", snowRequestedDate: roundDate }];
+  let blockedRequests = [{ _id: "test-request", customerName: "Test", snowRequestedDate: roundDate, snowRequestedTime: "19:00" }];
   let round = null;
   const sent = [];
   const snapshots = () => ({ roundDate, round, activeJob, queue: jobs, nextJob: jobs[0], enquiries: blockedRequests, roundBlocked: false });
@@ -75,6 +76,7 @@ function service() {
       if (path === "/state") return ok(snapshots());
       if (path === "/round/start") { round = { _id: "r", roundDate }; return ok(snapshots()); }
       if (path === "/enquiries/test-request/approve") {
+        assert.equal(body.confirmedTime, this.failApproval ? "19:00" : "19:30");
         if (this.failApproval) return response(409);
         blockedRequests = [];
         return ok({ decisionRecorded: true, queued: true, emailStatus: "failed" });
@@ -143,12 +145,13 @@ test("approval must not claim email was sent after 409 or an unconfirmed mail re
   const h = harness({ now: "2026-12-10T08:00:00Z" }, storage(), storage(), backend);
   h.get("driver-code").value = token;
   await h.get("driver-login").trigger("submit");
-  let approval = h.get("driver-request-list").children[0].children[3];
+  let approval = h.get("driver-request-list").children[0].children[4];
   backend.failApproval = true;
   await approval.trigger("click");
   assert.match(h.get("driver-message").textContent, /ikkje stadfesta her/);
   backend.failApproval = false;
-  approval = h.get("driver-request-list").children[0].children[3];
+  h.get("driver-request-list").children[0].children[3].children[0].value = "19:30";
+  approval = h.get("driver-request-list").children[0].children[4];
   await approval.trigger("click");
   assert.match(h.get("driver-message").textContent, /lagt i kø.*ikkje stadfesta/);
   assert.equal(h.get("driver-enquiries").hidden, true);

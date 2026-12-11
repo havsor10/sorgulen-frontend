@@ -159,7 +159,8 @@
     const declined = r.status === "declined";
     const receipt = r.snowReceiptEmailStatus || "unknown";
     const decisionMail = r.snowDecisionEmailStatus || "none";
-    const reply = approved ? "GODKJENT – må planlegges" : declined ? "AVSLÅTT" : r.status === "archived" ? "ARKIVERT" : "AVVENTER DIN VURDERING";
+    const time = r.snowConfirmedTime || "";
+    const reply = approved ? (time ? "STADFESTA · kl. " + escapeHtml(time) : "GODKJENT – manglar stadfesta tid") : declined ? "AVSLÅTT" : r.status === "archived" ? "ARKIVERT" : "AVVENTER DIN VURDERING";
     const decisionMessage = decisionMail === "sent" ? "Svar sendt til kunden på e-post."
       : decisionMail === "failed" ? "VIKTIG: Svaret er lagret, men e-posten feilet."
       : decisionMail === "sending" ? "E-post under sending – kontroller før nytt forsøk."
@@ -190,18 +191,20 @@
       </div>
       ${isPending ? `<div style="padding:14px;border-radius:10px;background:#292217;border:1px solid #ffb84f">
         <strong>Velg hva du kan tilby kunden</strong>
-        <p>Godkjenning betyr at du kan ta oppdraget. Ønsket klokkeslett er fortsatt ikke avtalt, og må planlegges med kunden.</p>
+        <p>Vel klokkeslettet du kan brøyte på datoen over. Kunden får tidspunktet i e-posten.</p>
+        <label for="decision-time-${id}">Stadfesta klokkeslett</label>
+        <input type="time" id="decision-time-${id}" class="snowConfirmedTime" value="${escapeHtml(r.snowRequestedTime || "")}" required style="display:block;margin:8px 0 12px;min-height:44px">
         <label for="decision-note-${id}">Beskjed i svarmail (valgfritt)</label>
-        <textarea id="decision-note-${id}" class="snowDecisionNote" maxlength="500" rows="2" placeholder="For eksempel: Vi tar kontakt for å avtale tidspunkt." style="width:100%;margin:8px 0 12px;border-radius:8px;padding:10px;background:#0f1520;color:#fff"></textarea>
+        <textarea id="decision-note-${id}" class="snowDecisionNote" maxlength="500" rows="2" placeholder="For eksempel: Til dømes: Takk for at du held innkøyringa fri." style="width:100%;margin:8px 0 12px;border-radius:8px;padding:10px;background:#0f1520;color:#fff"></textarea>
         <div class="req-actions">
-          <button type="button" data-action="snow-approve" style="background:#127b52;color:#fff">Godkjenn og send e-post</button>
+          <button type="button" data-action="snow-approve" style="background:#127b52;color:#fff">Stadfest tid og send e-post</button>
           <button type="button" data-action="snow-decline" style="background:#8e4138;color:#fff">Avslå og send e-post</button>
         </div>
       </div>` : `<div style="padding:12px;border-radius:9px;border:1px solid #445165">
         <strong>${decisionMessage}</strong>
         ${["pending", "failed"].includes(decisionMail) ? '<button type="button" data-action="snow-retry-decision" class="snow-retry">Send svarmail på nytt</button>' : ""}
-        ${approved ? '<p>Oppdraget er akseptert, men ikke automatisk lagt i en brøyterunde. Avtal tidspunkt og planlegg gjennomføring.</p><a href="broyting.html" class="snow-req-link">Åpne brøyteadmin</a>' : ""}
-        ${decisionMail === "sent" && (approved || declined) ? '<button type="button" data-action="snow-archive" class="snow-retry">Arkiver etter oppfølging</button>' : ""}
+        ${approved ? `<p>${time ? `Stadfesta kl. ${escapeHtml(time)}. ${r.snowApprovedJobId ? "Ligg i brøyterunda." : "Blir lagt i kø når runda for datoen blir starta."}` : "Eldre godkjenning utan stadfesta tid."}</p><a href="broyting.html" class="snow-req-link">Opne brøyteadmin</a>` : ""}
+        ${decisionMail === "sent" && (declined || (approved && (!time || r.snowApprovedJobId))) ? '<button type="button" data-action="snow-archive" class="snow-retry">Arkiver etter oppfølging</button>' : ""}
         ${r.snowDecisionNote ? `<p>Beskjed til kunde: ${escapeHtml(r.snowDecisionNote)}</p>` : ""}
       </div>`}
     </article>`;
@@ -404,9 +407,18 @@
       if (!request || request.snowShiftRequest !== true || btn.disabled) return;
 
       const decision = action === "snow-approve" ? "approve" : action === "snow-decline" ? "decline" : null;
-      if (decision) {
-        const verb = decision === "approve" ? "GODKJENNE" : "AVSLÅ";
-        if (!confirm(`${verb} brøyteforespørselen og sende riktig e-post til kunden? Dette er en ekte kundemelding.`)) return;
+      let confirmedTime = "";
+      if (decision === "approve") {
+        const timeInput = card.querySelector(".snowConfirmedTime");
+        confirmedTime = timeInput?.value || "";
+        if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(confirmedTime)) {
+          timeInput?.focus();
+          setMessage("Vel tidspunktet kunden skal få stadfesta.", "error");
+          return;
+        }
+        if (!confirm(`Stadfeste brøyting ${request.snowRequestedDate} kl. ${confirmedTime} og sende e-post til kunden?`)) return;
+      } else if (decision === "decline") {
+        if (!confirm("Avslå brøyteførespurnaden og sende e-post til kunden?")) return;
       } else if (action === "snow-retry-received" || action === "snow-retry-decision") {
         if (!confirm("En tidligere e-post ble registrert som feilet. Kontroller først Gmail Sent før du prøver igjen, så kunden ikke mottar dobbelt.")) return;
       } else if (action === "snow-archive") {
@@ -422,7 +434,7 @@
           : decision ? `${API_BASE}/admin/snow/enquiries/${encodeURIComponent(id)}/decision`
           : `${API_BASE}/admin/snow/enquiries/${encodeURIComponent(id)}/email/retry`;
         const body = archive ? { status: "archived" }
-          : decision ? { decision, note: card.querySelector(".snowDecisionNote")?.value.trim() || "" }
+          : decision ? { decision, note: card.querySelector(".snowDecisionNote")?.value.trim() || "", ...(decision === "approve" ? { confirmedTime } : {}) }
           : { type: action === "snow-retry-received" ? "received" : "decision" };
         const res = await fetch(url, { method: archive ? "PATCH" : "POST", headers: headers(), body: JSON.stringify(body) });
         const data = await res.json().catch(() => ({}));
