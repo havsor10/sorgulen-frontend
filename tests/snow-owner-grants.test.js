@@ -102,7 +102,7 @@ test("missing owner key redirects before contacting the API; rejected key never 
 test("linked owner screen keeps the driver URL separate", () => {
   const entry = fs.readFileSync(path.join(root, "admin/broyting.html"), "utf8");
   const owner = fs.readFileSync(path.join(root, "admin/broyte-tilgang.html"), "utf8");
-  assert.match(entry, /href="broyte-tilgang\.html">Gi sjåførtilgang/);
+  assert.match(entry, /class="snow-driver-access" href="broyte-tilgang\.html">\s*<span>Gi sjåførtilgang<\/span>/);
   assert.match(owner, /href="broytesjafor\.html"/);
   assert.match(owner, /name="referrer" content="no-referrer"/);
 });

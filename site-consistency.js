@@ -22,7 +22,7 @@
     phoneDisplay: "407 30 187",
     phoneHref: "+4740730187",
     email: "sor.industri@gmail.com",
-    address: "Kleiva 91B, 6906 Florø",
+    address: "Håvågen 16, 6905 Florø",
     bookingWindow: "09:00–20:00",
     apiBaseUrl: "https://sorgulen-backend-2.onrender.com/api",
     prices: PRICES

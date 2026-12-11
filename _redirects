@@ -1,3 +1,6 @@
+# Legacy booking storage is private, not part of the published site.
+/admin/data/* /404.html 404!
+
 # Nettlesarar som automatisk leitar etter /favicon.ico får eksisterande merke.
 # Bevar den faktiske PNG-logoen, ikkje lag ei falsk standard-ikonfil.
 /favicon.ico /assets/logo-google-512.png 301

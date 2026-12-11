@@ -79,7 +79,7 @@
     '<div class="quote-totals"><div class="quote-total-notes">'+(Number(opts.vat)>0?'Beløp ekskl. mva.':'Ikkje mva-registrert – meirverdiavgift blir ikkje berekna')+'</div><div class="quote-total-values"><span>Sum arbeid <strong>'+amount+'</strong></span>'+(Number(opts.vat)>0?'<span>MVA '+escape(opts.vat)+' % <strong>'+vat+'</strong></span>':'')+'<div class="quote-grand"><b>'+escape(data.priceMode==="estimate"?"Prisoverslag":"Førebels fastpris")+'</b><strong>'+gross+'</strong></div></div></div>'+
     '<section class="quote-conditions"><h4>Omfang og avgrensingar</h4><p>'+exclusions+'</p><h4>Vilkår</h4><p>'+terms+'</p>'+(c.needsVisit?'<h4>Føresetnad for fastpris</h4><p>Pris krev befaring, risikovurdering og avklaring av trygg arbeidsmetode før bindande avtale.</p>':'')+'</section>'+
     '<div class="quote-accept">Aksept: Tilbodet kan stadfestast skriftleg etter endeleg gjennomgang. Dette dokumentet er ikkje ei faktura.</div>'+
-    '<footer class="quote-doc-footer">Sørgulen Industriservice · Org.nr. 935 179 580<br>Kleiva 91B, 6906 Florø · sor.industri@gmail.com · sorgulen.no</footer>'+
+    '<footer class="quote-doc-footer">Sørgulen Industriservice · Org.nr. 935 179 580<br>Håvågen 16, 6905 Florø · sor.industri@gmail.com · sorgulen.no</footer>'+
     '</article>';
  }
  return {makeRows,render,formatDate,money,escape,describe};
