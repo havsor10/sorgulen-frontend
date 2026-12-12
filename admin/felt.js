@@ -16,6 +16,9 @@
     actionExpanded: false,
     serverOffset: 0,
     busy: false,
+    timerPending: false,
+    fieldFresh: false,
+    sheetJobId: "",
     currentView: "today",
     modalType: "",
     modalContext: {},
@@ -37,6 +40,12 @@
 
   function adminKey() {
     return (localStorage.getItem(KEY) || "").trim();
+  }
+
+  function requestDeadline() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    return { signal: controller.signal, cancel: () => clearTimeout(timer) };
   }
 
   async function api(path, options = {}) {
@@ -170,6 +179,8 @@
     } else if (state.syncSummary.pending > 0 || state.syncSummary.syncing > 0) {
       badge.classList.add("is-pending");
       text.textContent = (state.syncSummary.pending + state.syncSummary.syncing) + " venter på synk";
+    } else if (!state.fieldFresh) {
+      text.textContent = "Serverstatus ukjent";
     } else {
       badge.classList.add("is-synced");
       text.textContent = "Alt synkronisert";
@@ -354,18 +365,18 @@
 
   function activeActionButtons(job) {
     if (job.status === "active") {
-      return '<button class="field-action-primary" data-job-action="pause" data-id="' + esc(job._id) + '">PAUSE</button>' +
-        '<button class="field-action-secondary" data-job-action="stop" data-id="' + esc(job._id) + '">AVSLUTT ØKT</button>';
+      return '<button class="field-action-primary" data-job-action="pause" data-id="' + esc(job._id) + '">Pause</button>' +
+        '<button class="field-action-secondary" data-job-action="stop" data-id="' + esc(job._id) + '">Stopp økt</button>';
     }
     if (job.status === "paused") {
-      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">FORTSETT</button>' +
-        '<button class="field-action-secondary" data-job-action="stop" data-id="' + esc(job._id) + '">AVSLUTT ØKT</button>';
+      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">Fortsett</button>' +
+        '<button class="field-action-secondary" data-job-action="stop" data-id="' + esc(job._id) + '">Stopp økt</button>';
     }
     if (job.status === "stopped") {
-      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">FORTSETT ARBEID</button>' +
+      return '<button class="field-action-primary" data-job-action="resume" data-id="' + esc(job._id) + '">Fortsett arbeid</button>' +
         '<a class="field-action-secondary" href="oppdrag.html?open=' + encodeURIComponent(job._id) + '&from=field" style="display:grid;place-items:center;text-decoration:none">DETALJER</a>';
     }
-    return '<button class="field-action-primary" data-job-action="start" data-id="' + esc(job._id) + '">START OPPDRAG</button>' +
+    return '<button class="field-action-primary" data-job-action="start" data-id="' + esc(job._id) + '">Start oppdrag</button>' +
       '<a class="field-action-secondary" href="oppdrag.html?open=' + encodeURIComponent(job._id) + '&from=field" style="display:grid;place-items:center;text-decoration:none">DETALJER</a>';
   }
 
@@ -395,7 +406,7 @@
       '<div class="field-job-meta"><span>' + (job.hourlyRate ? esc(fmtMoney(job.hourlyRate)) + '/t' : "Timesats mangler") + '</span><span>' + esc(fmtMoney(expenses)) + ' utgifter</span><span>' + esc(fmtMoney(equipmentAmount)) + ' utstyr</span><span>' + ((job.projectNotes || []).length) + ' notat</span></div>' +
       '<div class="field-main-actions">' + activeActionButtons(job) + '</div>' +
       '<div class="field-quick-row field-quick-row-simple">' +
-        '<button type="button" data-field-quick-register aria-haspopup="dialog" aria-controls="fieldActionSheet" aria-expanded="false">+ Registrer på oppdrag</button>' +
+        '<button type="button" data-field-quick-register data-job-id="' + esc(job._id) + '" aria-haspopup="dialog" aria-controls="fieldActionSheet" aria-expanded="false">+ Registrer på oppdrag</button>' +
       '</div>';
     bindDynamic(card);
   }
@@ -516,11 +527,13 @@
 
   async function loadField(showStatus = true) {
     if (showStatus) setStatus("Oppdaterer feltstatus…");
+    const { signal, cancel } = requestDeadline();
     try {
       const [home, jobs] = await Promise.all([
-        api("/admin/assistant/home"),
-        api("/admin/work-orders?limit=100"),
+        api("/admin/assistant/home", { signal }),
+        api("/admin/work-orders?limit=100", { signal }),
       ]);
+      state.fieldFresh = true;
       state.home = home;
       state.workOrders = (jobs.workOrders || []).filter((job) => !job.isTest && !job.trashedAt);
       await Promise.all([
@@ -528,8 +541,11 @@
         cacheSet("field-work-orders", state.workOrders),
       ]);
       renderAll();
+      renderSyncSummary();
       if (showStatus) setStatus("");
+      return true;
     } catch (error) {
+      state.fieldFresh = false;
       const [cachedHome, cachedJobs] = await Promise.all([
         cacheGet("field-home"),
         cacheGet("field-work-orders"),
@@ -540,8 +556,13 @@
         renderAll();
         setStatus("Frakoblet – viser sist lagrede feltdata. Nye registreringer lagres på telefonen.");
       } else {
-        setStatus("Ingen nett og ingen feltdata er lagret på denne enheten ennå.", "error");
+        setStatus("Ingen kontakt med serveren og ingen feltdata er lagret på denne enheten ennå.", "error");
       }
+      renderSyncSummary();
+      updateTimerControls();
+      return false;
+    } finally {
+      cancel();
     }
   }
 
@@ -573,6 +594,11 @@
     const sheet = el("fieldActionSheet");
     if (!sheet.hidden) return;
     state.popupReturnFocus = event?.currentTarget || document.activeElement;
+    state.sheetJobId = event?.currentTarget?.dataset?.jobId || "";
+    const scoped = Boolean(state.sheetJobId);
+    const job = scoped ? uniqueOpenJobs().find((item) => String(item._id) === state.sheetJobId) : null;
+    el("fieldActionSheetTitle").textContent = job ? customerName(job) : "Hva skjedde?";
+    for (const node of sheet.querySelectorAll("[data-sheet-scope]")) node.hidden = node.dataset.sheetScope !== (scoped ? "job" : "general");
     state.popupReturnFocus?.setAttribute("aria-expanded", "true");
     setPopupBackground(true);
     el("fieldSheetBackdrop").hidden = false;
@@ -588,6 +614,7 @@
     sheet.hidden = true;
     el("fieldSheetBackdrop").hidden = true;
     state.popupReturnFocus?.setAttribute("aria-expanded", "false");
+    state.sheetJobId = "";
     if (restore) restorePopupFocus();
   }
 
@@ -621,8 +648,12 @@
   function jobSelect(selectedId = "") {
     const jobs = uniqueOpenJobs();
     if (!jobs.length) return '<div class="field-empty">Du har ingen åpne oppdrag. Opprett eit oppdrag først.</div>';
-    const preferred = selectedId || state.home?.activeWorkOrder?._id || state.home?.ongoingProject?._id || jobs[0]._id;
+    const selectedStillOpen = jobs.some((job) => String(job._id) === String(selectedId));
+    const preferred = selectedId
+      ? (selectedStillOpen ? selectedId : "")
+      : state.home?.activeWorkOrder?._id || state.home?.ongoingProject?._id || jobs[0]._id;
     return '<label class="field-field"><span>Oppdrag</span><select class="field-select" name="jobId" required>' +
+      (selectedId && !selectedStillOpen ? '<option value="" selected disabled>Velg oppdrag på nytt</option>' : '') +
       jobs.map((job) => '<option value="' + esc(job._id) + '"' + (String(job._id) === String(preferred) ? " selected" : "") + '>' +
         esc(customerName(job) + " – " + (job.serviceName || "Oppdrag")) + '</option>').join("") +
       '</select></label>';
@@ -1203,32 +1234,51 @@
     }
   }
 
+  function updateTimerControls(root = document) {
+    root.querySelectorAll("[data-job-action]").forEach((node) => {
+      node.disabled = state.timerPending || !state.fieldFresh || navigator.onLine === false;
+    });
+  }
+
   async function jobAction(id, action) {
-    if (state.busy) return;
-    if (navigator.onLine === false) {
-      setStatus("START/PAUSE/FORTSETT krever nett for sikker tidsføring. Andre feltregistreringer lagres offline.", "error");
-      return;
-    }
+    if (state.busy || !state.fieldFresh || navigator.onLine === false) return;
     state.busy = true;
-    setStatus(action === "pause" ? "Pauser arbeid…" : action === "stop" ? "Avslutter økta…" : "Starter arbeid…");
+    state.timerPending = true;
+    updateTimerControls();
+    setStatus(action === "pause" ? "Lagrer pause…" : action === "stop" ? "Lagrer stopp…" : "Starter arbeid…");
+    const { signal, cancel } = requestDeadline();
     try {
       await api("/admin/work-orders/" + encodeURIComponent(id) + "/action", {
         method: "POST",
+        signal,
         body: JSON.stringify({ action, sessionType: "work" }),
       });
-      await loadField(false);
-      setStatus(action === "pause" ? "Arbeidet er pauset." : action === "stop" ? "Arbeidsøkta er avsluttet." : "Arbeidstida går.", "success");
+      const refreshed = await loadField(false);
+      setStatus(refreshed
+        ? (action === "pause" ? "Pause lagret." : action === "stop" ? "Økta er stoppet og lagret." : "Arbeidstida går.")
+        : "Endringen er lagret, men visningen er ikke oppdatert. Trykk Oppdater.", refreshed ? "success" : "error");
     } catch (error) {
-      setStatus(error.message, "error");
+      // En brutt forbindelse kan skjule en vellykket lagring. Les status, aldri send knappen på nytt automatisk.
+      const refreshed = await loadField(false);
+      const uncertain = !error.status || error.status >= 500 || error.status === 408;
+      setStatus(uncertain
+        ? (refreshed ? "Fikk ikke svar på handlingen. Sjekk oppdatert takstameter før du trykker igjen."
+                     : "Uavklart om endringen ble lagret. Trykk Oppdater når nettet er tilbake.")
+        : error.message, "error");
     } finally {
       state.busy = false;
+      cancel();
+      state.timerPending = false;
+      updateTimerControls();
     }
   }
 
   function requestSafeJobAction(button) {
+    if (state.busy || button.disabled) return;
     const action = button.dataset.jobAction;
     if (["start", "resume"].includes(action)) {
-      const confirmed = window.confirm("Ønsker du å starte en ny arbeidsøkt?");
+      const job = uniqueOpenJobs().find((item) => String(item._id) === button.dataset.id);
+      const confirmed = window.confirm("Start arbeidsøkt for " + customerName(job) + "?");
       if (!confirmed) return;
     }
     jobAction(button.dataset.id, action);
@@ -1238,13 +1288,14 @@
     root.querySelectorAll("[data-open]").forEach((button) => {
       if (button.dataset.fieldBound) return;
       button.dataset.fieldBound = "1";
-      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || "" }, button));
+      button.addEventListener("click", () => openModal(button.dataset.open, { jobId: button.dataset.jobId || (button.closest("#fieldActionSheet") ? state.sheetJobId : "") }, button));
     });
     root.querySelectorAll("[data-job-action]").forEach((button) => {
       if (button.dataset.fieldBound) return;
       button.dataset.fieldBound = "1";
       button.addEventListener("click", () => requestSafeJobAction(button));
     });
+    updateTimerControls(root);
     root.querySelectorAll("[data-field-quick-register]").forEach((button) => {
       if (button.dataset.fieldBound) return;
       button.dataset.fieldBound = "1";
@@ -1270,6 +1321,7 @@
   el("fieldForm").addEventListener("submit", submitFieldForm);
   for (const event of ["input", "change"]) el("fieldForm").addEventListener(event, () => { state.modalDraftDirty = true; });
   el("refreshFieldBtn").addEventListener("click", async () => {
+    if (state.timerPending) return;
     await flushOfflineQueue({ refresh: false });
     await loadField(true);
   });
@@ -1299,11 +1351,13 @@
     if (offline?.summary) renderSyncSummary(await offline.summary());
     setStatus("Nettet er tilbake – synkroniserer feltregistreringer…");
     await flushOfflineQueue();
-    if (!state.syncSummary.total) setStatus("Alt er synkronisert.", "success");
+    if (await loadField(false) && !state.syncSummary.total) setStatus("Alt er synkronisert.", "success");
   });
   window.addEventListener("offline", async () => {
+    state.fieldFresh = false;
+    updateTimerControls();
     if (offline?.summary) renderSyncSummary(await offline.summary());
-    setStatus("Frakoblet – nye registreringer lagres på telefonen.");
+    setStatus("Uten nett: Takstameteret trenger nett. Andre registreringer kan lagres lokalt.");
   });
 
   localStorage.setItem("sorgulen_admin_mode", "field");
