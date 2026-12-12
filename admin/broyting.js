@@ -127,7 +127,7 @@
   function nextMarkup(job) {
     if (!job) return '<div class="snow-focus-kicker"><span>NESTE</span></div><h2>Ingen i denne runda</h2><p class="snow-address">Bestillingar for andre datoar blir viste under «Nye brøytebestillingar».</p>';
     const travel = job.estimatedTravelMinutes != null ? ` · ca. ${job.estimatedTravelMinutes} min kjøring` : "";
-    return `<div class="snow-focus-kicker"><span>NESTE</span><span>${badges(job)}</span></div><h2>${esc(job.customerSnapshot?.name || "Kunde")}</h2><p class="snow-address">${esc(job.customerSnapshot?.address || "Adresse mangler")}${esc(travel)}</p>${job.note ? `<div class="snow-note">${esc(job.note)}</div>` : ""}<div class="snow-focus-actions"><a class="snow-secondary" href="${navigationUrl(job.customerSnapshot?.address)}" target="_blank" rel="noopener">NAVIGER</a><button class="snow-primary snow-xl" type="button" data-start-job="${esc(job._id)}">START BRØYTING</button></div>`;
+    return `<div class="snow-focus-kicker"><span>NESTE</span><span>${badges(job)}</span></div><h2>${esc(job.customerSnapshot?.name || "Kunde")}</h2><p class="snow-address">${esc(job.customerSnapshot?.address || "Adresse mangler")}${esc(travel)}</p>${job.note ? `<div class="snow-note">${esc(job.note)}</div>` : ""}<div class="snow-focus-actions"><a class="snow-secondary" href="${navigationUrl(job.customerSnapshot?.address)}" target="_blank" rel="noopener">NAVIGER</a><button class="snow-primary snow-xl" type="button" data-start-job="${esc(job._id)}">START BRØYTING</button><button class="snow-secondary" type="button" data-driveway-job="${esc(job._id)}">${job.driveway?.revision ? "Endre innkøyring" : "Kontroller innkøyringa"}</button></div>`;
   }
   function queueMarkup(job, index) {
     const travel = job.estimatedTravelMinutes != null ? ` · ca. ${job.estimatedTravelMinutes} min kjøring` : "";
@@ -140,6 +140,51 @@
       </span>
       <span class="snow-queue-manage">Endre ›</span>
     </button>`;
+  }
+
+  function openDrivewayForm(id) {
+    const job = (state.data?.queue || []).find(item => String(item._id) === String(id));
+    if (!job) return;
+    const address = String(job.customerSnapshot?.address || "");
+    const pin = job.driveway || {};
+    openModal("Kontroller innkøyringa", `
+      <form id="snowDrivewayForm">
+        <p><strong>${esc(job.customerSnapshot?.name || "Kunde")} · ${esc(address || "Adresse manglar")}</strong></p>
+        <p>Sjekk husnummeret og at kjenneteiknet skil innkøyringa frå naboen.</p>
+        <label class="snow-field">Kjenneteikn<input name="cue" required minlength="5" maxlength="240" value="${esc(pin.cue || "")}" placeholder="Til høgre for raud garasje"></label>
+        <details><summary>Fest kartnål (valfritt)</summary><label class="snow-field">Breiddegrad<input name="lat" inputmode="decimal" value="${esc(pin.lat ?? "")}"></label><label class="snow-field">Lengdegrad<input name="lng" inputmode="decimal" value="${esc(pin.lng ?? "")}"></label></details>
+        <p class="snow-error" role="alert"></p>
+        <button class="snow-primary" type="submit">Lagre kontrollert innkøyring</button>
+      </form>`, "Sjåfør");
+    const form = $("#snowDrivewayForm");
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      if (button.disabled) return;
+      const input = new FormData(form);
+      const asCoordinate = name => String(input.get(name) || "").trim() === "" ? null : Number(String(input.get(name)).trim().replace(",", "."));
+      const lat = asCoordinate("lat"), lng = asCoordinate("lng");
+      if ((lat === null) !== (lng === null) || Number.isNaN(lat) || Number.isNaN(lng)) {
+        form.querySelector("[role=alert]").textContent = "Oppgi begge koordinatane, eller la begge stå tomme."; return;
+      }
+      button.disabled = true;
+      try {
+        await api(`/admin/snow/jobs/${encodeURIComponent(id)}/driveway`, {
+          method:"POST", body: JSON.stringify({ address, cue: String(input.get("cue")).trim(), lat, lng })
+        });
+        closeModal(); await refresh({ quiet: true }); showNotice("Innkøyringa er kontrollert for sjåføren.", "success");
+      } catch (error) { form.querySelector("[role=alert]").textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+  }
+  async function openDriverEvidence(id) {
+    try {
+      const evidence = await api(`/admin/snow/jobs/${encodeURIComponent(id)}/driver-evidence`);
+      const photo = typeof evidence.photo === "string" && /^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(evidence.photo) ? evidence.photo : "";
+      openModal("Frå sjåføren", `${evidence.note ? `<p>${esc(evidence.note)}</p>` : ""}
+        ${photo ? `<img style="max-width:100%;height:auto" alt="Oppdragsbilete frå sjåføren" src="data:image/jpeg;base64,${photo}">` : ""}
+        ${!evidence.note && !photo ? "<p>Ingen dokumentasjon lagra.</p>" : ""}`, "Brøyteoppdrag");
+    } catch (error) { showNotice(error.message, "error"); }
   }
 
   function openQueueJobMenu(id) {
@@ -155,6 +200,7 @@
           ${job.note ? `<p>${esc(job.note)}</p>` : ""}
         </div>
         <div class="snow-manage-actions">
+          <button class="snow-secondary" type="button" data-driveway-job="${esc(job._id)}">${job.driveway?.revision ? "Endre kontrollert innkøyring" : "Kontroller innkøyringa for sjåføren"}</button>
           <button class="snow-secondary" type="button" data-queue-action="up" data-job-id="${esc(job._id)}" ${index <= 0 ? "disabled" : ""}>Flytt én plass opp</button>
           <button class="snow-secondary" type="button" data-queue-action="down" data-job-id="${esc(job._id)}" ${index >= queue.length - 1 ? "disabled" : ""}>Flytt én plass ned</button>
           <button class="snow-secondary" type="button" data-queue-action="priority" data-job-id="${esc(job._id)}">${job.priority === "urgent" ? "Fjern HASTER" : "Merk HASTER"}</button>
@@ -313,9 +359,10 @@
     els.queueSection.classList.toggle("hidden", laterQueue.length === 0);
     els.queue.innerHTML = laterQueue.map(queueMarkup).join("");
     els.deferredSection.classList.toggle("hidden", !(data.deferred || []).length);
-    els.deferred.innerHTML = (data.deferred || []).map((job) => `<article class="snow-queue-item"><span class="snow-queue-number">–</span><div class="snow-queue-main"><strong>${esc(job.customerSnapshot?.name || "Kunde")}</strong><p>${esc(job.customerSnapshot?.address || "")}</p></div><div class="snow-queue-actions"><button class="snow-mini" type="button" data-restore-job="${esc(job._id)}">↩</button></div></article>`).join("");
+    els.deferred.innerHTML = (data.deferred || []).map((job) => `<article class="snow-queue-item"><span class="snow-queue-number">–</span><div class="snow-queue-main"><strong>${esc(job.customerSnapshot?.name || "Kunde")}</strong><p>${esc(job.customerSnapshot?.address || "")}</p>${job.driverDeferredReason ? `<p>${esc(job.driverDeferredReason)}</p>` : ""}</div><div class="snow-queue-actions"><button class="snow-mini" type="button" data-restore-job="${esc(job._id)}">↩</button></div></article>`).join("");
     els.done.innerHTML = (data.done || []).length ? data.done.map((job) => `<div class="snow-done-item">
       <div><strong>${esc(job.customerSnapshot?.name || "Kunde")}</strong><span>${job.finishedAt ? new Intl.DateTimeFormat("no-NO", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit" }).format(new Date(job.finishedAt)) : "Ferdig"}</span></div>
+      ${job.driverWorkNote || job.driverHasPhoto ? `<button class="snow-secondary" type="button" data-driver-evidence="${esc(job._id)}">Notat / bilete</button>` : ""}
       ${job.workOrderId ? `<button class="snow-done-billing" type="button" data-billing-job="${esc(job._id)}">Pris / faktura</button>` : ""}
     </div>`).join("") : '<p class="snow-muted">Ingen ferdige ennå.</p>';
     els.sumQueued.textContent = data.summary?.queued ?? 0;
@@ -731,6 +778,10 @@
     const closeBilling = event.target.closest("[data-close-snow-billing]");
     if (closeBilling) { closeModal(); return; }
 
+    const driveway = event.target.closest("[data-driveway-job]");
+    if (driveway) { openDrivewayForm(driveway.dataset.drivewayJob); return; }
+    const evidence = event.target.closest("[data-driver-evidence]");
+    if (evidence) { await openDriverEvidence(evidence.dataset.driverEvidence); return; }
     const manage = event.target.closest("[data-manage-job]");
     if (manage) { openQueueJobMenu(manage.dataset.manageJob); return; }
 

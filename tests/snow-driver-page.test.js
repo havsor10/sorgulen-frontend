@@ -24,6 +24,7 @@ function harness(clock, session, local, backend) {
       addEventListener: (event, cb) => { handlers[event] = cb; },
       trigger: async (event) => handlers[event]?.({ preventDefault() {} }),
       replaceChildren() { this.children = []; }, append(...children) { this.children.push(...children); },
+      focus() {}, setAttribute(name, value) { this[name] = value; },
       removeAttribute(name) { delete this[name]; },
     };
   }
@@ -60,10 +61,11 @@ const token = "sd1_" + "E".repeat(43);
 const ok = (data) => ({ ok: true, json: async () => structuredClone({ ok: true, ...data }) });
 const response = (status) => ({ ok: false, status, json: async () => ({ ok: false }) });
 
-function service() {
+function service({ verified = true } = {}) {
   const roundDate = "2026-12-10";
   const jobs = ["Fiktiv Ein", "Fiktiv To"].map((name, i) => ({
-    _id: "stop-" + i, status: "queued", customerSnapshot: { name, address: i + " Dømeveg" },
+    _id: "stop-" + i, status: "queued", customerSnapshot: { name, address: i + " Dømeveg", phone: "40000000" },
+    driveway: verified ? { cue: "Venstre for raud garasje", revision: "driveway-" + i, lat: null, lng: null } : null,
   }));
   let activeJob = null;
   let blockedRequests = [{ _id: "test-request", customerName: "Test", snowRequestedDate: roundDate, snowRequestedTime: "19:00" }];
@@ -111,9 +113,17 @@ test("two-stop shift persists exact offline operation IDs and times through relo
   assert.match(h.get("driver-nav").href, /maps.apple.com.*D%C3%B8meveg/);
   await h.get("driver-action").trigger("click");
   assert.equal(h.get("route-title").textContent, "Brøyting pågår");
+  assert.equal(h.get("driver-details").hidden, false);
+  assert.equal(h.get("driver-call").href, "tel:40000000");
+  assert.equal(backend.sent[0].drivewayRevision, "driveway-0");
+  await h.get("driver-notebtn").trigger("click");
+  h.get("driver-worknote").value = "Porten var open.";
+  await h.get("driver-worknote").trigger("input");
   clock.now = "2026-12-10T08:05:00Z";
   await h.get("driver-action").trigger("click");
   assert.equal(h.get("driver-name").textContent, "Fiktiv To");
+  assert.equal(backend.sent[1].workNote, "Porten var open.");
+  assert.equal(h.get("driver-details").hidden, true);
 
   await h.connect(false);
   await h.get("driver-action").trigger("click");
@@ -155,4 +165,16 @@ test("approval must not claim email was sent after 409 or an unconfirmed mail re
   await approval.trigger("click");
   assert.match(h.get("driver-message").textContent, /lagt i kø.*ikkje stadfesta/);
   assert.equal(h.get("driver-enquiries").hidden, true);
+});
+
+test("unverified driveway cannot be started by clicking the primary control", async () => {
+  const backend = service({ verified: false });
+  const h = harness({ now: "2026-12-10T08:00:00Z" }, storage(), storage(), backend);
+  h.get("driver-code").value = token;
+  await h.get("driver-login").trigger("submit");
+  await h.get("driver-action").trigger("click");
+  assert.equal(h.get("driver-action").disabled, true);
+  assert.match(h.get("driver-driveway").textContent, /ikkje kontrollert/);
+  await h.get("driver-action").trigger("click");
+  assert.equal(backend.sent.length, 0);
 });

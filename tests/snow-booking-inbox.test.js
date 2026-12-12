@@ -27,5 +27,5 @@ test("operator cannot roll a round over while offline time entries remain", () =
 
 test("CSS and JS URLs change to refresh outdated browser caches", () => {
   assert.match(html, /broyting\.css\?v=20261210-driver-access1/);
-  assert.match(html, /broyting\.js\?v=20261211-stadfesta-tid1/);
+  assert.match(html, /broyting\.js\?v=20261212-oppdrag1/);
 });
