@@ -7,7 +7,7 @@ const css = fs.readFileSync("admin/felt.css", "utf8");
 
 test("start og fortsett krever eksplisitt popup-bekreftelse", () => {
   assert.match(js, /requestSafeJobAction/);
-  assert.match(js, /window\.confirm\("Ønsker du å starte en ny arbeidsøkt\?"\)/);
+  assert.match(js, /window\.confirm\("Start arbeidsøkt for " \+ customerName\(job\) \+ "\?"\)/);
   assert.match(js, /\["start", "resume"\]\.includes\(action\)/);
   assert.match(js, /if \(!confirmed\) return/);
   assert.doesNotMatch(js, /TRYKK IGJEN FOR Å/);
