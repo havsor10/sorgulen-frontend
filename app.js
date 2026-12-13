@@ -498,7 +498,7 @@ document.querySelectorAll('.book-service-btn').forEach((btn) => {
     "arbeidslampe-led-2x50w", "ava-evolution-p60-medium-bundle", "ava-teleskoplanse",
     "bajonettsag", "batteridrevet-skralle", "buskrydder-gresstrimmer-43cc",
     "gaupen-a1325-varehenger", "kellen-kapp-gjaeringssag-1700w", "kemppi-minarcmig-adaptive-150",
-    "multisliper", "multiverktoy", "ryobi-drill-r18dd4", "samsung-freestyle-2nd-gen",
+    "multisliper", "multiverktoy", "ryobi-drill-r18dd4", "ryobi-fliserenser-ry18pcc-0", "samsung-freestyle-2nd-gen",
     "sirkelsag-18v-150mm", "soundboks-gen-3", "spenningsomformer",
     "stihl-ms-231-motorsag", "vinkelsliper-18v-125mm",
   ]);

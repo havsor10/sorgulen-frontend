@@ -11,7 +11,7 @@ test("produktsider har faste individuelle utleie-URL-er", () => {
   const productPages = fs.readdirSync(path.join(ROOT, "utleie")).filter(function (filename) {
     return filename.endsWith(".html") && !["index.html", "produkt.html", "bestill.html"].includes(filename);
   });
-  assert.equal(productPages.length, 18);
+  assert.equal(productPages.length, 19);
   for (const filename of productPages) {
     assert.ok(app.includes('"' + filename.slice(0, -5) + '"'), filename);
   }
