@@ -19,10 +19,12 @@ test('public homepage and info page show accurate brøyting rate', () => {
   assert.match(info, /href="\.\.\/\.\.\/booking\.html\?service=Brøyting"/);
 });
 
-test('FAQ text and structured FAQ agree, with no recurring contracts', () => {
+test('FAQ distinguishes snow callouts from recurring maintenance', () => {
   const html = read('sporsmal.html');
   assert.match(html, /Brøyting koster 350 kr i oppmøte og 650 kr per time etter faktisk tidsbruk/);
-  assert.match(html, /Nei, vi tilbyr ikke faste avtaler\./);
+  assert.match(html, /Vi tilbyr ikke faste brøyteavtaler\./);
+  assert.match(html, /jevnlig vedlikehold, som kantklipp/);
+  assert.doesNotMatch(html, /stoppes taksameteret automatisk/);
   assert.doesNotMatch(html, /Ja, vi tilbyr både enkeltoppdrag og faste avtaler/);
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .map(match => JSON.parse(match[1]));
@@ -80,4 +82,26 @@ test('outdated API priceText cannot override correct visible brøyting price', a
   });
   assert.equal(display.badge, 'Fra 350 kr');
   assert.equal(display.hero, 'Brøyting ' + price);
+});
+
+test('worked prices match rates and describe the scope of the example', () => {
+  const snow = read('tjenester/broyting/tjenester_broyting-pris-info.html');
+  const rates = snow.match(/(\d+) kr oppmøte \+ (\d+) kr\/time/);
+  const examples = [...snow.matchAll(/(\d+) minutter: ([\d ]+) kr/g)];
+  assert.equal(examples.length, 2);
+  for (const [, minutes, total] of examples) {
+    assert.equal(Number(total.replaceAll(' ', '')), +rates[1] + +rates[2] * +minutes / 60);
+  }
+  assert.match(snow, /uten eventuelle tillegg/);
+  assert.match(snow, /tidspunktet er ikke avtalt før du får en bekreftelse/);
+  const small = read('tjenester/smajobber-floro.html');
+  assert.match(small, /1 time enkel montering: 650 kr i arbeid/);
+  assert.match(small, /2 timer rydding: 1 300 kr i arbeid/);
+  assert.match(small, /Dette er regneeksempler, ikke fastpriser/);
+});
+
+test('public service pages do not advertise a chat that does not exist', () => {
+  for (const file of fs.readdirSync(path.join(root, 'tjenester'), { recursive: true }).filter(x => x.endsWith('.html'))) {
+    assert.doesNotMatch(read(path.join('tjenester', file)), /chat-knappen nederst|>Chat: Kontakt oss/i, file);
+  }
 });
