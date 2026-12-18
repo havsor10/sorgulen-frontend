@@ -23,7 +23,7 @@ function fixture() {
       querySelectorAll: () => modalControls, querySelector: () => null,
       setAttribute: function(k, v) { this.attributes[k] = v; },
       focus: function() { document.activeElement = this; },
-      tabIndex: 0, getClientRects: () => [{}], closest: () => null, reset() {},
+      dataset: {}, tabIndex: 0, getClientRects: () => [{}], closest: () => null, reset() {},
     };
   }
   const ctx = {

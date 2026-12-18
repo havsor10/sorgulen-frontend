@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/logo.png">
   <link rel="stylesheet" href="admin.css">
-  <link rel="stylesheet" href="felt.css?v=20261211-field-hierarchy">
+  <link rel="stylesheet" href="felt.css?v=20261212-owner-controls1">
 </head>
 <body class="field-body">
   <header class="field-topbar">
@@ -20,13 +20,16 @@
       <div><strong>Sørgulen</strong><span>Feltadmin</span></div>
     </div>
     <a class="field-mode-switch" href="hjem.html" id="fullAdminLink">Komplett admin</a>
+    <div class="field-top-feedback">
+      <div id="fieldStatus" class="field-status" role="status" aria-live="polite"></div>
+      <button id="fieldSyncBadge" class="field-sync-badge" type="button" aria-haspopup="dialog">
+        <span class="field-sync-dot"></span><span id="fieldSyncText" aria-live="polite">Sjekker synk…</span>
+      </button>
+    </div>
   </header>
 
   <main class="field-main">
-    <div id="fieldStatus" class="field-status" role="status" aria-live="polite"></div>
-    <button id="fieldSyncBadge" class="field-sync-badge is-synced" type="button" aria-haspopup="dialog">
-      <span class="field-sync-dot"></span><span id="fieldSyncText">Alt synkronisert</span>
-    </button>
+
 
     <section class="field-view is-active" data-view="today" aria-labelledby="todayTitle">
       <div class="field-heading">
@@ -93,9 +96,10 @@
     <div class="field-sheet-grip"></div>
     <div class="field-sheet-head"><div><p class="field-kicker">Hurtigregistrering</p><h2 id="fieldActionSheetTitle" tabindex="-1">Hva skjedde?</h2></div><button id="closeActionSheet" class="field-icon-btn" type="button" aria-label="Lukk">×</button></div>
     <div class="field-action-grid">
-      <button type="button" data-open="new-job"><span>＋</span><strong>Nytt oppdrag</strong><small>Kun navn er nødvendig</small></button>
+      <button type="button" data-sheet-scope="general" data-open="new-job"><span>＋</span><strong>Nytt oppdrag</strong><small>Kun navn er nødvendig</small></button>
       <button type="button" data-open="expense"><span>kr</span><strong>Utgift / kjøp</strong><small>Beløp, kunde og kvittering</small></button>
-      <button type="button" data-open="customer-note"><span>✎</span><strong>Kundenotat</strong><small>Lagre noe du må huske</small></button>
+      <button type="button" data-sheet-scope="general" data-open="customer-note"><span>✎</span><strong>Kundenotat</strong><small>Lagre noe du må huske</small></button>
+      <button type="button" data-sheet-scope="job" data-open="job-note" hidden><span>✎</span><strong>Jobbnotat</strong><small>Lagre rett på dette oppdraget</small></button>
       <button type="button" data-open="time"><span>◷</span><strong>Legg til tid</strong><small>Arbeid, innkjøp eller transport</small></button>
       <button type="button" data-open="equipment"><span>⚙</span><strong>Utstyr</strong><small>Fast sats × brukstid</small></button>
       <button type="button" data-open="material"><span>▦</span><strong>Materiale</strong><small>Registrer det som blei brukt</small></button>
@@ -136,6 +140,6 @@
   <script src="../config.js?v=20260922-felt1"></script>
   <script src="work-order-time.js?v=20260918-session1-audit1"></script>
   <script src="field-offline.js?v=20260924-offline1"></script>
-  <script src="felt.js?v=20261211-field-hierarchy" defer></script>
+  <script src="felt.js?v=20261212-owner-controls1" defer></script>
 </body>
 </html>

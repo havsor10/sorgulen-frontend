@@ -45,5 +45,5 @@ test("last known jobs and customers are cached for poor coverage", () => {
 });
 
 test("timer controls do not pretend to work offline", () => {
-  assert.match(field, /START\/PAUSE\/FORTSETT krever nett/);
+  assert.match(field, /Takstameteret trenger nett/);
 });
