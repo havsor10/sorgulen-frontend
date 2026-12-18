@@ -28,7 +28,7 @@
   if (!["jobs", "customers", "home"].includes(page)) ensureAsset("link", { rel: "stylesheet", href: "ai-universal.css?v=20261002-u1" });
   ensureAsset("link", { rel: "manifest", href: "manifest.webmanifest" });
   ensureAsset("link", { rel: "apple-touch-icon", href: "../assets/logo.png" });
-  if (!["home", "inventory", "snow", "jobs"].includes(page)) ensureAsset("script", { src: "operations-ui.js?v=20261004-lock2" });
+  if (!["home", "inventory", "snow", "jobs"].includes(page)) ensureAsset("script", { src: "operations-ui.js?v=20261004-lock2-receipts20261120-pause-fastpris1" });
   if (page === "jobs") ensureAsset("script", { src: "inventory-material-edit.js?v=20260904-snow1" });
 
   function groupForPage(value) {
@@ -248,3 +248,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadBadges, { once: true });
   else loadBadges();
 }());
+

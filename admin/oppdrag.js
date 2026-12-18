@@ -214,15 +214,11 @@
 
     const categoryLabels = { work: "Arbeid", purchase: "Innkjøp", transport: "Transport" };
     return `<ol class="interval-list">${intervals.map((interval, index) => {
-      const startMs = new Date(interval.startedAt).getTime();
-      const endMs = interval.endedAt ? new Date(interval.endedAt).getTime() : nowMs;
-      const seconds = !Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs >= startMs
-        ? Math.floor((endMs - startMs) / 1000)
-        : 0;
+      const seconds = workOrderTime.intervalSeconds(interval, nowMs);
       return `<li>
         <span>${escapeHtml(categoryLabels[interval.category] || "Arbeid")} ${index + 1}</span>
         <strong>${escapeHtml(formatTime(interval.startedAt))}–${interval.endedAt ? escapeHtml(formatTime(interval.endedAt)) : "pågår"}</strong>
-        <span>${escapeHtml(formatDuration(seconds))}</span>
+        <span>${escapeHtml(formatDuration(seconds))}${interval.breakMinutes > 0 ? ` · ${escapeHtml(String(interval.breakMinutes))} min pause fråtrekt` : ""}</span>
       </li>`;
     }).join("")}</ol>`;
   }
@@ -231,9 +227,7 @@
     const totals = { work: 0, purchase: 0, transport: 0 };
     const nowMs = Date.now() + serverOffsetMs;
     (workOrder.workIntervals || []).forEach((interval) => {
-      const start = new Date(interval.startedAt).getTime();
-      const end = interval.endedAt ? new Date(interval.endedAt).getTime() : nowMs;
-      if (!Number.isNaN(start) && !Number.isNaN(end) && end >= start) totals[interval.category || "work"] += Math.floor((end - start) / 1000);
+      totals[interval.category || "work"] += workOrderTime.intervalSeconds(interval, nowMs);
     });
     return totals;
   }
@@ -241,9 +235,9 @@
   function renderProjectHistory(workOrder) {
     const labels = { created: "Prosjekt opprettet", started: "Arbeidsøkt startet", paused: "Arbeidsøkt pauset", resumed: "Ny arbeidsøkt startet", stopped: "Arbeidsøkt avsluttet", completed: "Prosjekt fullført", cancelled: "Prosjekt avbrutt", notes_updated: "Prosjektbeskrivelse oppdatert", invoice_draft_created: "Fakturautkast opprettet" };
     const items = (workOrder.events || []).filter((event) => labels[event.type]).map((event) => ({ at: event.at, title: labels[event.type], detail: event.description || "" }));
-    (workOrder.workIntervals || []).filter((interval) => interval.source === "manual").forEach((interval) => items.push({ at: interval.createdAt || interval.startedAt, title: "Tid lagt til manuelt", detail: `${interval.category === "purchase" ? "Innkjøp" : interval.category === "transport" ? "Transport" : "Arbeid"} · ${formatDuration(Math.max(0, (new Date(interval.endedAt) - new Date(interval.startedAt)) / 1000))}${interval.comment ? ` · ${interval.comment}` : ""}` }));
+    (workOrder.workIntervals || []).filter((interval) => interval.source === "manual").forEach((interval) => items.push({ at: interval.createdAt || interval.startedAt, title: "Tid lagt til manuelt", detail: `${interval.category === "purchase" ? "Innkjøp" : interval.category === "transport" ? "Transport" : "Arbeid"} · ${formatDuration(workOrderTime.intervalSeconds(interval))}${interval.comment ? ` · ${interval.comment}` : ""}` }));
     (workOrder.additionalCosts || []).forEach((item) => items.push({ at: item.occurredAt, title: "Utgift registrert", detail: `${item.item} · ${formatCurrency(item.amount)}` }));
-    (workOrder.equipment || []).forEach((item) => items.push({ at: item.createdAt, title: "Utstyr registrert", detail: `${item.item} · ${item.durationMinutes || 0} min · ${formatCurrency(item.amount || 0)}` }));
+    (workOrder.equipment || []).forEach((item) => items.push({ at: item.createdAt, title: "Utstyr registrert", detail: `${item.item} · ${item.pricingMode === "fixed" ? "Fastpris" : (item.durationMinutes || 0) + " min"} · ${formatCurrency(item.amount || 0)}` }));
     (workOrder.materials || []).forEach((item) => items.push({ at: item.createdAt, title: "Materiale registrert", detail: `${item.item} · ${item.quantity} ${item.unit || "stk"}` }));
     (workOrder.projectNotes || []).forEach((item) => items.push({ at: item.createdAt, title: "Notat", detail: item.text }));
     items.sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -906,7 +900,7 @@
 
       <section class="detail-section">
         <h3>Utstyr · ${escapeHtml(formatCurrency(equipmentTotal))}</h3>
-        ${equipment.length ? `<ul class="interval-list">${equipment.map((item) => `<li><span>${escapeHtml(formatDateTime(item.createdAt))}</span><strong>${escapeHtml(item.item)}</strong><span>${escapeHtml(String(item.durationMinutes || 0))} min · ${escapeHtml(formatCurrency(item.hourlyRateSnapshot || 0))}/t · ${escapeHtml(formatCurrency(item.amount || 0))}${item.billable === false ? " · Intern" : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Ingen utstyrsbruk registrert.</p>'}
+        ${equipment.length ? `<ul class="interval-list">${equipment.map((item) => `<li><span>${escapeHtml(formatDateTime(item.createdAt))}</span><strong>${escapeHtml(item.item)}</strong><span>${item.pricingMode === "fixed" ? "Fastpris" : `${escapeHtml(String(item.durationMinutes || 0))} min · ${escapeHtml(formatCurrency(item.hourlyRateSnapshot || 0))}/t`} · ${escapeHtml(formatCurrency(item.amount || 0))}${item.billable === false ? " · Intern" : ""}</span></li>`).join("")}</ul>` : '<p class="muted">Ingen utstyrsbruk registrert.</p>'}
       </section>
 
       <section class="detail-section">
@@ -1143,3 +1137,4 @@
     }
   });
 })();
+

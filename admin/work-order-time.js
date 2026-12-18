@@ -3,7 +3,7 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.SorgulenWorkOrderTime = api;
 })(typeof window !== "undefined" ? window : globalThis, () => {
-  function intervalSeconds(interval, now = Date.now()) {
+  function grossIntervalSeconds(interval, now = Date.now()) {
     if (!interval) return 0;
     const explicit = Number(interval.durationSeconds);
     if (interval.source === "manual" && Number.isFinite(explicit) && explicit > 0) return Math.floor(explicit);
@@ -13,6 +13,11 @@
     const endedAt = interval.endedAt ? new Date(interval.endedAt).getTime() : nowMs;
     if (!Number.isFinite(startedAt) || !Number.isFinite(endedAt) || endedAt < startedAt) return 0;
     return Math.floor((endedAt - startedAt) / 1000);
+  }
+
+  function intervalSeconds(interval, now = Date.now()) {
+    const pause = Number(interval?.breakMinutes || 0);
+    return Math.max(0, grossIntervalSeconds(interval, now) - (Number.isInteger(pause) && pause > 0 ? pause * 60 : 0));
   }
 
   function calculateWorkSeconds(workOrder, now = Date.now()) {
@@ -58,5 +63,6 @@
     return timeOre / 100 + (workOrder?.pricingMode === "hybrid" ? Number(workOrder.fixedPrice || 0) : 0);
   }
 
-  return { intervalSeconds, calculateWorkSeconds, calculateCurrentSessionSeconds, calculateEstimatedAmount };
+  return { grossIntervalSeconds, intervalSeconds, calculateWorkSeconds, calculateCurrentSessionSeconds, calculateEstimatedAmount };
 });
+
