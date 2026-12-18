@@ -767,8 +767,9 @@
       title.textContent = "Legg til tid";
       save.textContent = "Lagre tid";
       body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) +
-        '<div class="field-inline-two"><label class="field-field"><span>Minutter</span><input class="field-input" name="minutes" type="number" min="1" max="1440" value="15" inputmode="numeric" required></label>' +
+        '<div class="field-inline-two"><label class="field-field"><span>Minutter inkl. pause</span><input class="field-input" name="minutes" type="number" min="1" max="1440" value="15" inputmode="numeric" required></label>' +
         '<label class="field-field"><span>Type</span><select class="field-select" name="category"><option value="work">Arbeid</option><option value="purchase">Innkjøp</option><option value="transport">Transport</option></select></label></div>' +
+        '<label class="field-field"><span>Pause inkludert i tida (min)</span><input class="field-input" name="breakMinutes" type="number" min="0" max="1439" step="1" value="0" inputmode="numeric" required></label>' +
         '<label class="field-field"><span>Kommentar <small>valgfritt</small></span><input class="field-input" name="comment" maxlength="1000"></label>' +
         '<label class="field-check"><input name="billable" type="checkbox" checked> Fakturerbar tid</label></div>';
     } else if (type === "equipment") {
@@ -781,12 +782,13 @@
       const firstValue = state.equipmentRates.length ? state.equipmentRates[0].code : "__new__";
       body.innerHTML = '<div class="field-form-grid">' + jobSelect(context.jobId) +
         '<label class="field-field"><span>Utstyr</span><select id="equipmentRateCode" class="field-select" name="rateCode" required>' +
-          options + '<option value="__new__"' + (state.equipmentRates.length ? "" : " selected") + '>+ Legg til nytt utstyr</option></select></label>' +
+          options + '<option value="__fixed__">Fastpris / samla tillegg</option><option value="__new__"' + (state.equipmentRates.length ? "" : " selected") + '>+ Legg til nytt utstyr</option></select></label>' +
         '<div id="equipmentNewFields" class="field-form-grid" hidden>' +
           '<label class="field-field"><span>Navn på utstyr</span><input id="equipmentName" class="field-input" name="equipmentName" maxlength="120" placeholder="F.eks. Gressklipper"></label>' +
           '<label class="field-field"><span>Fast sats per time</span><input id="equipmentHourlyRate" class="field-input" name="equipmentHourlyRate" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="kr/time"></label>' +
         '</div>' +
-        '<label class="field-field"><span>Brukstid i minutter</span><input id="equipmentMinutes" class="field-input" name="durationMinutes" type="number" min="1" max="10080" value="30" inputmode="numeric" required></label>' +
+        '<div id="equipmentFixedFields" class="field-form-grid" hidden><label class="field-field"><span>Utstyr eller tillegg</span><input class="field-input" id="equipmentFixedName" name="fixedName" maxlength="160" placeholder="F.eks. Bruk av ATV"></label><label class="field-field"><span>Fastpris (kr)</span><input class="field-input" id="equipmentFixedAmount" name="fixedAmount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal"></label></div>' +
+        '<label id="equipmentMinutesField" class="field-field"><span>Brukstid i minutter</span><input id="equipmentMinutes" class="field-input" name="durationMinutes" type="number" min="1" max="10080" value="30" inputmode="numeric" required></label>' +
         '<div id="equipmentAmountPreview" class="field-equipment-preview">Velg utstyr og brukstid.</div>' +
         '<label class="field-field"><span>Notat <small>valgfritt</small></span><input class="field-input" name="note" maxlength="500" placeholder="F.eks. lånt gressklipper"></label>' +
         '<label class="field-check"><input name="billable" type="checkbox" checked> Skal med på kundens fakturagrunnlag</label></div>';
@@ -833,7 +835,7 @@
 
   function selectedEquipmentRate() {
     const select = el("equipmentRateCode");
-    if (!select || select.value === "__new__") return null;
+    if (!select || ["__new__", "__fixed__"].includes(select.value)) return null;
     return state.equipmentRates.find((rate) => rate.code === select.value) || null;
   }
 
@@ -847,10 +849,20 @@
     if (!select || !preview) return;
 
     const isNew = select.value === "__new__";
-    if (newFields) newFields.hidden = !isNew;
-    if (nameInput) nameInput.required = isNew;
-    if (rateInput) rateInput.required = isNew;
+    const isFixed = select.value === "__fixed__";
+    const fixedFields = el("equipmentFixedFields");
+    const fixedName = el("equipmentFixedName");
+    const fixedAmount = el("equipmentFixedAmount");
+    if (fixedFields) { fixedFields.hidden = !isFixed; fixedFields.style.display = isFixed ? "" : "none"; }
+    if (fixedName) { fixedName.required = isFixed; fixedName.disabled = !isFixed; }
+    if (fixedAmount) { fixedAmount.required = isFixed; fixedAmount.disabled = !isFixed; }
+    if (minutesInput) { minutesInput.required = !isFixed; minutesInput.disabled = isFixed; }
+    if (el("equipmentMinutesField")) { el("equipmentMinutesField").hidden = isFixed; el("equipmentMinutesField").style.display = isFixed ? "none" : ""; }
+    if (newFields) { newFields.hidden = !isNew; newFields.style.display = isNew ? "" : "none"; }
+    if (nameInput) { nameInput.required = isNew; nameInput.disabled = !isNew; }
+    if (rateInput) { rateInput.required = isNew; rateInput.disabled = !isNew; }
 
+    if (isFixed) { preview.textContent = "Fastpris: " + fmtMoney(Number(fixedAmount?.value || 0)); return; }
     const rate = isNew ? Number(rateInput?.value || 0) : Number(selectedEquipmentRate()?.defaultRate || 0);
     const minutes = Number(minutesInput?.value || 0);
     if (!(rate > 0) || !(minutes > 0)) {
@@ -868,6 +880,7 @@
     select?.addEventListener("change", updateEquipmentPreview);
     rate?.addEventListener("input", updateEquipmentPreview);
     minutes?.addEventListener("input", updateEquipmentPreview);
+    el("equipmentFixedAmount")?.addEventListener("input", updateEquipmentPreview);
     updateEquipmentPreview();
   }
 
@@ -1101,11 +1114,14 @@
         if (!jobId) throw new Error("Velg oppdrag.");
         const minutes = Number(data.get("minutes"));
         if (!Number.isFinite(minutes) || minutes <= 0) throw new Error("Skriv antall minutter.");
+        const breakMinutes = Number(data.get("breakMinutes") || 0);
+        if (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes >= minutes) throw new Error("Pause må vere kortare enn økta.");
         const id = operationId("time");
         const payload = {
           operationId: id,
           startedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
           durationMinutes: minutes,
+          breakMinutes,
           category: String(data.get("category") || "work"),
           comment: String(data.get("comment") || "").trim(),
           billable: data.get("billable") === "on",
@@ -1113,7 +1129,7 @@
         result = await submitMutation({
           id,
           type: "time",
-          label: "Tid · " + minutes + " min",
+          label: "Tid · " + (minutes - breakMinutes) + " min netto",
           endpoint: "/admin/work-orders/" + encodeURIComponent(jobId) + "/time-entries",
           body: payload,
         });
@@ -1121,6 +1137,16 @@
       } else if (state.modalType === "equipment") {
         const jobId = String(data.get("jobId") || "");
         if (!jobId) throw new Error("Velg oppdrag.");
+        if (String(data.get("rateCode") || "") === "__fixed__") {
+          const item = String(data.get("fixedName") || "").trim();
+          const amount = Number(data.get("fixedAmount"));
+          if (!item || !Number.isFinite(amount) || amount < 0.01 || amount > 1000000) throw new Error("Skriv utstyrsnamn og gyldig fastpris.");
+          const id = operationId("equipment");
+          result = await submitMutation({ id, type: "equipment", label: "Utstyr · " + item + " · " + fmtMoney(amount),
+            endpoint: "/admin/work-orders/" + encodeURIComponent(jobId) + "/equipment",
+            body: { operationId: id, pricingMode: "fixed", item, amount, note: String(data.get("note") || "").trim(), billable: data.get("billable") === "on" } });
+          successText = item + " er registrert: " + fmtMoney(amount) + ".";
+        } else {
         const minutes = Number(data.get("durationMinutes"));
         if (!Number.isFinite(minutes) || minutes <= 0) throw new Error("Skriv brukstid i minutter.");
 
@@ -1162,6 +1188,7 @@
           body: payload,
         });
         successText = rate.name + " er registrert: " + minutes + " min · " + fmtMoney(amount) + ".";
+        }
       } else if (state.modalType === "material") {
         const jobId = String(data.get("jobId") || "");
         if (!jobId) throw new Error("Velg oppdrag.");

@@ -45,13 +45,7 @@
     return items.length ? `<div class="customer-list">${items.map(renderItem).join("")}</div>` : `<p class="empty-state">${esc(empty)}</p>`;
   }
   function entryKey(orderId, type, entryId) { return `${String(orderId)}:${type}:${String(entryId)}`; }
-  function intervalSeconds(entry) {
-    const explicit = Number(entry?.durationSeconds);
-    if (entry?.source === "manual" && explicit > 0) return explicit;
-    const start = new Date(entry?.startedAt).getTime();
-    const end = entry?.endedAt ? new Date(entry.endedAt).getTime() : Date.now();
-    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.floor((end - start) / 1000) : 0;
-  }
+  function intervalSeconds(entry) { return window.SorgulenWorkOrderTime.intervalSeconds(entry); }
   function useState(order, type, entryId) {
     const sourceKey = entryKey(order._id, type, entryId);
     // Fakturastatus for denne posten går før prosjektets eldre invoiceId.
@@ -100,7 +94,7 @@
           at: entry.workDate || entry.startedAt || order.jobDate,
           order, type: "time", entryId: entry.entryId,
           title: entry.comment || `${categoryText(entry.category)} – ${order.serviceName}`,
-          meta: `${fmtDuration(seconds)} · ${fmtMoney(rate)}/t · ${amountText} · ${entry.source === "manual" ? "Manuell" : "Takstameter"}${seconds <= 0 ? " · Kontroller 0-min-økt" : ""}`,
+          meta: `${fmtDuration(seconds)}${entry.breakMinutes > 0 ? ` · ${entry.breakMinutes} min pause fråtrekt` : ""} · ${fmtMoney(rate)}/t · ${amountText} · ${entry.source === "manual" ? "Manuell" : "Takstameter"}${seconds <= 0 ? " · Kontroller 0-min-økt" : ""}`,
           billable: entry.billable !== false,
         });
       }
@@ -110,7 +104,7 @@
       });
       for (const entry of order.equipment || []) items.push({
         at: entry.createdAt || order.jobDate, order, type: "equipment", entryId: entry.entryId,
-        title: entry.item || "Utstyr", meta: `${entry.durationMinutes || 0} min · ${fmtMoney(entry.hourlyRateSnapshot || 0)}/t · ${fmtMoney(window.SorgulenCustomerLedger.equipmentAmount(entry))} · Utstyr`, billable: entry.billable !== false,
+        title: entry.item || "Utstyr", meta: `${entry.pricingMode === "fixed" ? "Fastpris" : `${entry.durationMinutes || 0} min · ${fmtMoney(entry.hourlyRateSnapshot || 0)}/t`} · ${fmtMoney(window.SorgulenCustomerLedger.equipmentAmount(entry))} · Utstyr`, billable: entry.billable !== false,
       });
       for (const entry of order.materials || []) items.push({
         at: entry.createdAt || order.jobDate, order, type: "material", entryId: entry.entryId,
@@ -391,3 +385,4 @@
 
   load().catch((error) => { detail.innerHTML = `<p class="error-text">${esc(error.message)}</p>`; status.textContent = ""; });
 })();
+

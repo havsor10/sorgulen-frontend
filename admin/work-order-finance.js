@@ -107,7 +107,7 @@
         const end = entry.endedAt ? new Date(entry.endedAt).getTime() : NaN;
         const duration = entry.source === "manual" && moneyNumber(entry.durationSeconds) > 0
           ? Number(entry.durationSeconds) : end >= start ? (end - start) / 1000 : 0;
-        add("time", entry.entryId, duration);
+        add("time", entry.entryId, Math.max(0, duration - Math.max(0, moneyNumber(entry.breakMinutes)) * 60));
       }
     }
     for (const entry of order.additionalCosts || []) {
@@ -257,3 +257,4 @@
   }
   return { osloDate, dueDateKey, isOverdue, outstanding, inconsistentPayment, matchingOrderIds, classify, buildBoard };
 });
+

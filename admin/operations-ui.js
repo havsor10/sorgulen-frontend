@@ -35,13 +35,14 @@
       const get = (type) => parts.find((part) => part.type === type)?.value || "";
       return `${get("hour")}:${get("minute")}`;
     };
-    const intervalSeconds = (entry) => {
+    const grossIntervalSeconds = (entry) => {
       const explicit = Number(entry?.durationSeconds);
-      if (entry?.source === "manual" && explicit > 0) return explicit;
+      if (entry?.source === "manual" && explicit > 0) return Math.floor(explicit);
       const start = new Date(entry?.startedAt).getTime();
       const end = entry?.endedAt ? new Date(entry.endedAt).getTime() : Date.now();
       return Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.floor((end - start) / 1000) : 0;
     };
+    const intervalSeconds = (entry) => Math.max(0, grossIntervalSeconds(entry) - Math.max(0, Number(entry?.breakMinutes || 0)) * 60);
     const durationText = (seconds) => {
       const total = Math.max(0, Math.floor(Number(seconds) || 0));
       const hours = Math.floor(total / 3600);
@@ -140,7 +141,7 @@
     }
 
     function timeFormMarkup({ orderId = "", customerId = "", entry = null, rate = 850 } = {}) {
-      const seconds = entry ? intervalSeconds(entry) : 0;
+      const seconds = entry ? grossIntervalSeconds(entry) : 0;
       const hours = Math.floor(seconds / 3600);
       const minutes = Math.floor((seconds % 3600) / 60);
       const workDate = entry?.workDate || dateValue(entry?.startedAt) || today();
@@ -152,10 +153,11 @@
           <div class="operation-field"><label for="opStartTime">Starttid</label><input id="opStartTime" name="startTime" type="time" value="${esc(startTime)}" ${entry?.source === "timer" ? "disabled" : ""} required></div>
           <div class="operation-field"><label for="opCategory">Type</label><select id="opCategory" name="category"><option value="work" ${entry?.category === "work" || !entry ? "selected" : ""}>Arbeid</option><option value="purchase" ${entry?.category === "purchase" ? "selected" : ""}>Innkjøp</option><option value="transport" ${entry?.category === "transport" ? "selected" : ""}>Transport</option></select></div>
           <div class="operation-field wide"><label for="opDescription">Hva gjorde du?</label><input id="opDescription" name="description" maxlength="1000" value="${esc(entry?.comment || "")}" placeholder="For eksempel hentet og monterte deler" required></div>
-          <div class="operation-field wide"><span class="operation-label">Varighet</span><div class="operation-duration"><label class="operation-field">Timer<input id="opHours" name="hours" type="number" inputmode="numeric" min="0" max="168" step="1" value="${hours}"></label><label class="operation-field">Minutter<input id="opMinutes" name="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="${minutes || (!entry ? 20 : 0)}"></label></div></div>
+          <div class="operation-field wide"><span class="operation-label">Varighet inkl. pause</span><div class="operation-duration"><label class="operation-field">Timer<input id="opHours" name="hours" type="number" inputmode="numeric" min="0" max="168" step="1" value="${hours}"></label><label class="operation-field">Minutter<input id="opMinutes" name="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="${minutes || (!entry ? 20 : 0)}"></label></div></div>
+          <div class="operation-field wide"><label for="opBreak">Pause som skal trekkast frå (min)</label><input id="opBreak" name="breakMinutes" type="number" inputmode="numeric" min="0" max="10080" step="1" value="${esc(entry?.breakMinutes || 0)}" required><small>Berre pause som er inkludert i denne økta. Pausar som allereie er stoppa i takstameteret skal ikkje trekkast frå igjen.</small></div>
           <div class="operation-field"><label for="opRate">Timesats</label><input id="opRate" name="hourlyRate" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" value="${esc(selectedRate)}" required></div>
           <label class="operation-check"><input id="opBillable" name="billable" type="checkbox" ${entry?.billable === false ? "" : "checked"}> Fakturerbar</label>
-          <div class="operation-preview"><span>Beregnet beløp</span><strong id="operationAmount">0 kr</strong></div>
+          <div class="operation-preview"><span><span id="operationNetTime">Netto arbeidstid</span> · Beregnet beløp</span><strong id="operationAmount">0 kr</strong></div>
         </div>
         <p id="operationError" class="operation-error" role="alert"></p>
         <div class="operation-actions">${entry?.entryId ? `<button type="button" class="secondary-btn operation-danger" data-operation-delete>Slett registrering</button>` : ""}<button type="button" class="secondary-btn" data-operation-close-2>Avbryt</button><button id="operationSaveTime" type="submit" class="primary-btn">Lagre</button></div>
@@ -182,13 +184,20 @@
           }
         });
       }
-      const preview = () => {
-        const hours = Math.max(0, Number(form.elements.hours.value) || 0);
-        const minutes = Math.max(0, Number(form.elements.minutes.value) || 0);
-        const rate = Math.max(0, Number(form.elements.hourlyRate.value) || 0);
-        sheet.querySelector("#operationAmount").textContent = money(((hours * 60 + minutes) / 60) * rate);
+      const grossSeconds = () => {
+        const minutes = Number(form.elements.hours.value) * 60 + Number(form.elements.minutes.value);
+        // Retain the original seconds when only the pause or description changes.
+        const original = entry ? grossIntervalSeconds(entry) : 0;
+        return entry && minutes === Math.floor(original / 60) ? original : minutes * 60;
       };
-      ["hours", "minutes", "hourlyRate"].forEach((name) => form.elements[name].addEventListener("input", preview));
+      const netSeconds = () => grossSeconds() - Number(form.elements.breakMinutes.value || 0) * 60;
+      const preview = () => {
+        const rate = Math.max(0, Number(form.elements.hourlyRate.value) || 0);
+        const seconds = Math.max(0, netSeconds());
+        sheet.querySelector("#operationNetTime").textContent = durationText(seconds) + " netto";
+        sheet.querySelector("#operationAmount").textContent = money(form.elements.billable.checked ? Math.round(seconds / 3600 * 1000000) / 1000000 * rate : 0);
+      };
+      ["hours", "minutes", "hourlyRate", "breakMinutes", "billable"].forEach((name) => form.elements[name].addEventListener("input", preview));
       preview();
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -198,17 +207,26 @@
         const hours = Math.max(0, Number(form.elements.hours.value) || 0);
         const minutes = Math.max(0, Number(form.elements.minutes.value) || 0);
         const durationMinutes = hours * 60 + minutes;
-        if (!(durationMinutes > 0)) { error.textContent = "Varighet må være minst 1 minutt."; return; }
+        const breakMinutes = Number(form.elements.breakMinutes.value);
+        if (!(grossSeconds() > 0) || !Number.isInteger(breakMinutes) || breakMinutes < 0 || netSeconds() <= 0) {
+          error.textContent = "Pause må vere kortare enn økta og oppgitt i heile minutt."; return;
+        }
         const payload = {
           workDate: form.elements.workDate.value,
           startTime: form.elements.startTime.value,
           description: form.elements.description.value.trim(),
           durationMinutes,
+          breakMinutes,
           category: form.elements.category.value,
           hourlyRate: Number(form.elements.hourlyRate.value),
           billable: form.elements.billable.checked,
           operationId: globalThis.crypto?.randomUUID?.() || `time-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         };
+        if (entry) {
+          if (durationMinutes === Math.floor(grossIntervalSeconds(entry) / 60)) delete payload.durationMinutes;
+          if (payload.workDate === (entry.workDate || dateValue(entry.startedAt))) delete payload.workDate;
+          if (entry.source === "timer" || payload.startTime === osloClock(entry.startedAt)) delete payload.startTime;
+        }
         save.disabled = true;
         try {
           let result;
@@ -341,9 +359,12 @@
     function equipmentCreateFormMarkup(orderId, rates) {
       const options = rates.map((rate) => `<option value="${esc(rate.code)}" data-rate="${esc(rate.defaultRate)}">${esc(rate.name)} · ${esc(money(rate.defaultRate))}/t</option>`).join("");
       return `<form id="operationEquipmentCreateForm" data-order-id="${esc(orderId)}"><div class="operation-grid">
-        <div class="operation-field wide"><label>Utstyr</label><select name="rateCode" required>${options}</select></div>
-        <div class="operation-field"><label>Brukstid (min)</label><input name="durationMinutes" type="number" min="0.01" max="10080" step="0.01" value="60" required></div>
-        <div class="operation-field"><label>Timesats</label><input name="hourlyRateSnapshot" type="number" min="0.01" max="1000000" step="0.01" required></div>
+        <div class="operation-field wide"><label>Prisform</label><select name="pricingMode"><option value="hourly" ${rates.length ? "" : "disabled"}>Timesats frå satslista</option><option value="fixed" ${rates.length ? "" : "selected"}>Fastpris / samla tillegg</option></select></div>
+        <div class="operation-field wide" data-hourly><label>Utstyr</label><select name="rateCode" required>${options}</select></div>
+        <div class="operation-field wide" data-fixed><label>Utstyr eller tillegg</label><input name="item" maxlength="160" placeholder="F.eks. Bruk av ATV"></div>
+        <div class="operation-field wide" data-fixed><label>Fastpris (kr)</label><input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal"></div>
+        <div class="operation-field" data-hourly><label>Brukstid (min)</label><input name="durationMinutes" type="number" min="0.01" max="10080" step="0.01" value="60" required></div>
+        <div class="operation-field" data-hourly><label>Timesats</label><input name="hourlyRateSnapshot" type="number" min="0.01" max="1000000" step="0.01" required></div>
         <div class="operation-field wide"><label>Kommentar</label><input name="note" maxlength="500" placeholder="Valgfritt"></div>
         <label class="operation-check"><input name="billable" type="checkbox" checked> Fakturerbar</label>
       </div><p id="operationError" class="operation-error"></p><div class="operation-actions"><button type="button" class="secondary-btn" data-operation-close-2>Avbryt</button><button type="submit" class="primary-btn">Legg til utstyr</button></div></form>`;
@@ -355,8 +376,7 @@
         assertRegistrationEditable(order);
         const data = await api("/admin/rates");
         const rates = (data.rates || []).filter((rate) => rate.category === "Utstyr" && Number(rate.defaultRate) > 0);
-        if (!rates.length) throw new Error("Ingen aktive utstyrssatser finnes. Legg til utstyrssats først.");
-        showModal({ title: "Legg til utstyr", subtitle: "Registrer faktisk brukstid og sats", body: equipmentCreateFormMarkup(orderId, rates) });
+        showModal({ title: "Legg til utstyr", subtitle: "Timesats eller fastpris for bruk av eige utstyr", body: equipmentCreateFormMarkup(orderId, rates) });
         const form = sheet.querySelector("#operationEquipmentCreateForm");
         const select = form.elements.rateCode;
         const rateInput = form.elements.hourlyRateSnapshot;
@@ -364,7 +384,17 @@
           const option = select.selectedOptions[0];
           rateInput.value = option?.dataset.rate || "";
         };
+        const syncMode = () => {
+          const fixed = form.elements.pricingMode.value === "fixed";
+          form.querySelectorAll("[data-hourly], [data-fixed]").forEach((field) => {
+            const disabled = field.hasAttribute("data-hourly") === fixed;
+            field.style.display = disabled ? "none" : "";
+            field.querySelectorAll("input, select").forEach((input) => { input.disabled = disabled; input.required = !disabled; });
+          });
+        };
         syncRate();
+        syncMode();
+        form.elements.pricingMode.addEventListener("change", syncMode);
         select.addEventListener("change", syncRate);
         sheet.querySelector("[data-operation-close-2]").addEventListener("click", closeModal);
         form.addEventListener("submit", async (event) => {
@@ -375,9 +405,10 @@
           button.disabled = true;
           try {
             const payload = {
-              rateCode: select.value,
-              durationMinutes: Number(form.elements.durationMinutes.value),
-              hourlyRateSnapshot: Number(rateInput.value),
+              pricingMode: form.elements.pricingMode.value,
+              ...(form.elements.pricingMode.value === "fixed"
+                ? { item: form.elements.item.value.trim(), amount: Number(form.elements.amount.value) }
+                : { rateCode: select.value, durationMinutes: Number(form.elements.durationMinutes.value), hourlyRateSnapshot: Number(rateInput.value) }),
               note: form.elements.note.value.trim(),
               billable: form.elements.billable.checked,
               operationId: globalThis.crypto?.randomUUID?.() || `equipment-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -399,8 +430,10 @@
     function equipmentFormMarkup(orderId, item) {
       return `<form id="operationEditForm" data-kind="equipment" data-order-id="${esc(orderId)}" data-entry-id="${esc(item.entryId)}"><div class="operation-grid">
         <div class="operation-field wide"><label>Utstyr</label><input name="item" value="${esc(item.item || "")}" required></div>
-        <div class="operation-field"><label>Brukstid (min)</label><input name="durationMinutes" type="number" min="0.01" max="10080" step="0.01" value="${esc(item.durationMinutes ?? "")}" required></div>
-        <div class="operation-field"><label>Timesats</label><input name="hourlyRateSnapshot" type="number" min="0" max="1000000" step="0.01" value="${esc(item.hourlyRateSnapshot ?? "")}" required></div>
+        ${item.pricingMode === "fixed"
+          ? `<div class="operation-field wide"><label>Fastpris (kr)</label><input name="amount" type="number" min="0.01" max="1000000" step="0.01" value="${esc(item.amount ?? "")}" required></div>`
+          : `<div class="operation-field"><label>Brukstid (min)</label><input name="durationMinutes" type="number" min="0.01" max="10080" step="0.01" value="${esc(item.durationMinutes ?? "")}" required></div>
+        <div class="operation-field"><label>Timesats</label><input name="hourlyRateSnapshot" type="number" min="0" max="1000000" step="0.01" value="${esc(item.hourlyRateSnapshot ?? "")}" required></div>`}
         <div class="operation-field wide"><label>Kommentar</label><input name="note" value="${esc(item.note || "")}"></div>
         <label class="operation-check"><input name="billable" type="checkbox" ${item.billable === false ? "" : "checked"}> Fakturerbar</label>
       </div><p id="operationError" class="operation-error"></p><div class="operation-actions"><button type="button" class="secondary-btn operation-danger" data-operation-delete>Slett registrering</button><button type="button" class="secondary-btn" data-operation-close-2>Avbryt</button><button type="submit" class="primary-btn">Lagre</button></div></form>`;
@@ -521,10 +554,10 @@
         const actions = openTimer
           ? '<span class="operation-source">Pågår – stopp eller pause før redigering</span>'
           : editActions("time", entry.entryId, entry.comment || "tidsregistreringen");
-        return `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(entry.comment || categoryName(entry.category))}<span class="operation-source">${entry.source === "manual" ? "Manuell" : "Takstameter"}</span></strong><p>${esc(entry.workDate || dateValue(entry.startedAt))} · ${esc(durationText(seconds))} · ${esc(categoryName(entry.category))} · ${esc(money(rate))}/t · ${esc(money(amount))}${entry.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions">${actions}</div></div>`;
+        return `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(entry.comment || categoryName(entry.category))}<span class="operation-source">${entry.source === "manual" ? "Manuell" : "Takstameter"}</span></strong><p>${esc(entry.workDate || dateValue(entry.startedAt))} · ${esc(durationText(seconds))}${entry.breakMinutes > 0 ? ` · ${esc(entry.breakMinutes)} min pause fråtrekt` : ""} · ${esc(categoryName(entry.category))} · ${esc(money(rate))}/t · ${esc(money(amount))}${entry.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions">${actions}</div></div>`;
       }, "Ingen tid registrert.");
       const expenseRows = list(expenses, (item) => `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(item.item)}</strong><p>${esc(dateValue(item.occurredAt))} · ${esc(money(item.amount))}${item.supplier ? ` · ${esc(item.supplier)}` : ""}${item.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions"><button type="button" class="secondary-btn" data-op-receipt="${esc(item.entryId)}">${item.receiptUrl ? "Vis / endre kvittering" : "+ Kvittering"}</button>${editActions("expense", item.entryId, item.item)}</div></div>`, "Ingen utgifter registrert.");
-      const equipmentRows = list(equipment, (item) => `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(item.item || "Utstyr")}</strong><p>${esc(item.durationMinutes || 0)} min · ${esc(money(item.hourlyRateSnapshot || 0))}/t · ${esc(money(item.amount || 0))}${item.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions">${editActions("equipment", item.entryId, item.item || "utstyrsregistreringen")}</div></div>`, "Ingen utstyrsbruk registrert.");
+      const equipmentRows = list(equipment, (item) => `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(item.item || "Utstyr")}</strong><p>${item.pricingMode === "fixed" ? "Fastpris" : `${esc(item.durationMinutes || 0)} min · ${esc(money(item.hourlyRateSnapshot || 0))}/t`} · ${esc(money(item.amount || 0))}${item.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions">${editActions("equipment", item.entryId, item.item || "utstyrsregistreringen")}</div></div>`, "Ingen utstyrsbruk registrert.");
       const materialRows = list(materials, (item) => `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(item.item)}</strong><p>${esc(item.quantity)} ${esc(item.unit || "stk")}${item.unitPrice != null ? ` · ${esc(money(Number(item.quantity) * Number(item.unitPrice)))}` : " · Pris ikke satt"}${item.billable === false ? " · Intern" : ""}</p></div><div class="operations-entry-actions">${editActions("material", item.entryId, item.item)}</div></div>`, "Ingen materialer registrert.");
       const noteRows = list(notes, (item) => `<div class="operations-entry"><div class="operations-entry-main"><strong>${esc(item.text)}</strong><p>${esc(dateValue(item.createdAt))}</p></div><div class="operations-entry-actions">${editActions("note", item.entryId, "notatet")}</div></div>`, "Ingen notater registrert.");
       const topActions = projectLocked
@@ -725,3 +758,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
   else boot();
 })();
+

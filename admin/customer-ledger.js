@@ -9,10 +9,11 @@
   const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
   const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
   function seconds(entry, now = Date.now()) {
-    if (entry?.source === "manual" && number(entry.durationSeconds) > 0) return number(entry.durationSeconds);
+    const pause = Math.max(0, number(entry?.breakMinutes)) * 60;
+    if (entry?.source === "manual" && number(entry.durationSeconds) > 0) return Math.max(0, number(entry.durationSeconds) - pause);
     const start = new Date(entry?.startedAt).getTime();
     const end = entry?.endedAt ? new Date(entry.endedAt).getTime() : now;
-    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.floor((end - start) / 1000) : 0;
+    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.max(0, Math.floor((end - start) / 1000) - pause) : 0;
   }
   function equipmentAmount(entry) {
     if (entry?.amount != null && Number.isFinite(Number(entry.amount))) return round(Number(entry.amount));
@@ -30,7 +31,7 @@
     const billableSeconds = time.filter((entry) => entry.billable !== false).reduce((total, entry) => total + seconds(entry, now), 0);
     const workAmount = order.pricingMode === "fixed" ? 0 : time.reduce((total, entry) => {
       if (entry.billable === false || (entry.source !== "manual" && !entry.endedAt)) return total;
-      return total + seconds(entry, now) / 3600 * number(entry.hourlyRateSnapshot ?? order.hourlyRate);
+      return total + round(Math.round(seconds(entry, now) / 3600 * 1000000) / 1000000 * round(number(entry.hourlyRateSnapshot ?? order.hourlyRate)));
     }, 0);
     const expensesTotal = expenses.reduce((total, entry) => total + number(entry.amount), 0);
     const expensesBillable = expenses.filter((entry) => entry.billable !== false).reduce((total, entry) => total + number(entry.amount), 0);
@@ -68,3 +69,4 @@
   }
   return { seconds, equipmentAmount, summarizeOrder, summarizeCustomer };
 });
+

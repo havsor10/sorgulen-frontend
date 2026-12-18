@@ -68,11 +68,7 @@
   }
 
   function intervalSeconds(entry, now = Date.now()) {
-    const explicit = Number(entry?.durationSeconds);
-    if (entry?.source === "manual" && explicit > 0) return explicit;
-    const start = new Date(entry?.startedAt).getTime();
-    const end = entry?.endedAt ? new Date(entry.endedAt).getTime() : now;
-    return Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.floor((end - start) / 1000) : 0;
+    return window.SorgulenWorkOrderTime.intervalSeconds(entry, now);
   }
 
   function durationText(seconds) {
@@ -182,7 +178,7 @@
   function relatedByDay(order, key) {
     const rows = [];
     (order.additionalCosts || []).filter((item) => osloDateKey(item.occurredAt) === key).forEach((item) => rows.push({ type: "Utgift", title: item.item, tail: money(item.amount) }));
-    (order.equipment || []).filter((item) => osloDateKey(item.createdAt) === key).forEach((item) => rows.push({ type: "Utstyr", title: `${item.item || "Utstyr"} · ${item.durationMinutes || 0} min`, tail: money(item.amount || 0) }));
+    (order.equipment || []).filter((item) => osloDateKey(item.createdAt) === key).forEach((item) => rows.push({ type: "Utstyr", title: `${item.item || "Utstyr"} · ${item.pricingMode === "fixed" ? "Fastpris" : (item.durationMinutes || 0) + " min"}`, tail: money(item.amount || 0) }));
     (order.materials || []).filter((item) => osloDateKey(item.createdAt) === key).forEach((item) => rows.push({ type: "Materiale", title: `${item.item} · ${item.quantity} ${item.unit || "stk"}`, tail: item.unitPrice == null ? "Pris mangler" : money(Number(item.quantity) * Number(item.unitPrice)) }));
     (order.projectNotes || []).filter((item) => osloDateKey(item.createdAt) === key).forEach((item) => rows.push({ type: "Notat", title: item.text, tail: "" }));
     return rows;
@@ -220,7 +216,7 @@
       <summary>
         <span class="field-session-time">${esc(clock(entry.startedAt))}–${open ? "pågår" : esc(clock(entry.endedAt))}</span>
         <span class="field-session-main"><strong>${esc(titleText)}</strong><span>${esc(categoryNames[entry.category] || "Arbeid")} · ${entry.source === "manual" ? "Manuell" : "Takstameter"}</span></span>
-        <span class="field-session-duration">${esc(durationText(seconds))}</span>
+        <span class="field-session-duration">${esc(durationText(seconds))}${entry.breakMinutes > 0 ? ` · ${esc(entry.breakMinutes)} min pause fråtrekt` : ""}</span>
       </summary>
       <div class="field-session-detail">
         <div class="field-session-detail-grid">
@@ -294,7 +290,7 @@
     const rows = (items, mapper, empty) => items.length ? `<div class="field-register-list">${items.map(mapper).join("")}</div>` : `<p class="muted">${esc(empty)}</p>`;
     return `<div class="field-registration-groups">
       <section class="field-register-group"><h4>Utgifter · ${expenses.length}</h4>${rows(expenses, (x) => `<div class="field-register-row"><div><strong>${esc(x.item)}</strong><span>${esc(dateTime(x.occurredAt))}${x.supplier ? ` · ${esc(x.supplier)}` : ""} · ${x.billable === false ? "Intern utgift" : "Fakturerbar"}</span></div><span>${esc(money(x.amount))}</span><button type="button" class="field-receipt-button" data-field-receipt="${esc(x.entryId)}">${x.receiptUrl ? "Se / endre kvittering" : "+ Legg til kvittering"}</button>${actions("expense", x.entryId, x.item || "utgiften")}</div>`, "Ingen utgifter")}</section>
-      <section class="field-register-group"><h4>Utstyr · ${equipment.length}</h4>${rows(equipment, (x) => `<div class="field-register-row"><div><strong>${esc(x.item || "Utstyr")}</strong><span>${esc(x.durationMinutes || 0)} min · ${esc(money(x.hourlyRateSnapshot || 0))}/t${x.note ? ` · ${esc(x.note)}` : ""} · ${x.billable === false ? "Intern" : "Fakturerbar"}</span></div><span>${esc(money(window.SorgulenCustomerLedger.equipmentAmount(x)))}</span>${actions("equipment", x.entryId, x.item || "utstyrsregistreringen")}</div>`, "Ingen utstyrsbruk")}</section>
+      <section class="field-register-group"><h4>Utstyr · ${equipment.length}</h4>${rows(equipment, (x) => `<div class="field-register-row"><div><strong>${esc(x.item || "Utstyr")}</strong><span>${x.pricingMode === "fixed" ? "Fastpris" : `${esc(x.durationMinutes || 0)} min · ${esc(money(x.hourlyRateSnapshot || 0))}/t`}${x.note ? ` · ${esc(x.note)}` : ""} · ${x.billable === false ? "Intern" : "Fakturerbar"}</span></div><span>${esc(money(window.SorgulenCustomerLedger.equipmentAmount(x)))}</span>${actions("equipment", x.entryId, x.item || "utstyrsregistreringen")}</div>`, "Ingen utstyrsbruk")}</section>
       <section class="field-register-group"><h4>Materialer · ${materials.length}</h4>${rows(materials, (x) => `<div class="field-register-row"><div><strong>${esc(x.item)}</strong><span>${esc(x.quantity)} ${esc(x.unit || "stk")}${x.comment ? ` · ${esc(x.comment)}` : ""} · ${x.billable === false ? "Intern" : "Fakturerbar"}</span></div><span>${x.unitPrice == null ? "Pris mangler" : esc(money(Number(x.quantity) * Number(x.unitPrice)))}</span>${actions("material", x.entryId, x.item || "materialet")}</div>`, "Ingen materialer")}</section>
       <section class="field-register-group"><h4>Notater · ${notes.length}</h4>${rows(notes, (x) => `<div class="field-register-row"><div><strong>${esc(x.text)}</strong><span>${esc(dateTime(x.createdAt))}</span></div><span></span>${actions("note", x.entryId, "notatet")}</div>`, "Ingen løpende notater")}</section>
     </div>`;
@@ -339,7 +335,7 @@
         <div class="field-add-grid">
           <button type="button" class="field-add-option" data-field-add-time><span class="field-add-icon">◷</span><strong>Tid / arbeid</strong><small>Arbeidstid og hva du gjorde</small></button>
           <button type="button" class="field-add-option" data-entry="expense" data-id="${esc(order._id)}"><span class="field-add-icon">kr</span><strong>Utgift</strong><small>Kjøp og andre kostnader</small></button>
-          <button type="button" class="field-add-option" data-field-add-equipment><span class="field-add-icon">⚙</span><strong>Utstyr</strong><small>Maskin- og utstyrsbruk med sats</small></button>
+          <button type="button" class="field-add-option" data-field-add-equipment><span class="field-add-icon">⚙</span><strong>Utstyr</strong><small>Utstyrsbruk med timesats eller fastpris</small></button>
           <button type="button" class="field-add-option" data-entry="material" data-id="${esc(order._id)}"><span class="field-add-icon">▣</span><strong>Materiale</strong><small>Materiale kjøpt til oppdraget</small></button>
           <button type="button" class="field-add-option" data-entry="note" data-id="${esc(order._id)}"><span class="field-add-icon">✎</span><strong>Notat</strong><small>Husk noe om arbeidet</small></button>
         </div>
@@ -449,7 +445,7 @@
           : `<div class="field-register-actions"><button type="button" data-field-edit-session="${esc(entry.entryId)}">Rediger tid</button><button type="button" class="field-delete-entry" data-field-delete-registration="time" data-entry-id="${esc(entry.entryId)}" data-entry-label="${esc(entry.comment || "arbeidsøkta")}">Slett tid</button></div>`;
       return `<div class="field-register-row field-time-row">
         <div><strong>${esc(entry.comment || (seconds === 0 ? "0 min – kontroller registreringa" : categoryNames[entry.category] || "Arbeid"))}</strong>
-          <span>${esc(dateTime(entry.startedAt))} – ${entry.endedAt ? esc(clock(entry.endedAt)) : "Pågår"} · ${esc(durationText(seconds))} · ${esc(entry.source === "manual" ? "Manuell" : "Takstameter")}</span></div>
+          <span>${esc(dateTime(entry.startedAt))} – ${entry.endedAt ? esc(clock(entry.endedAt)) : "Pågår"} · ${esc(durationText(seconds))}${entry.breakMinutes > 0 ? ` · ${esc(entry.breakMinutes)} min pause fråtrekt` : ""} · ${esc(entry.source === "manual" ? "Manuell" : "Takstameter")}</span></div>
         <strong class="field-register-amount">${esc(amountText)}</strong>${actions}</div>`;
     }).join("");
     return `<section class="field-register-group"><h4>Tid · ${entries.length}</h4>${entries.length
@@ -879,3 +875,4 @@
   }, 1000);
   window.setTimeout(enhance, 100);
 })();
+
