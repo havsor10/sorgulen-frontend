@@ -150,7 +150,7 @@ test("booking page requires unconfirmed-acknowledgment before workday request", 
   assert.match(html, /id="requestAcknowledged" type="checkbox"/);
   assert.match(js, /acknowledgedNonBinding = true/);
   assert.match(js, /Ingen tid er reservert/);
-  assert.match(html, /booking\.js\?v=20261211-request-copy1/);
+  assert.match(html, /booking\.js\?v=20261221-smart-date1/);
   assert.match(fs.readFileSync(path.join(__dirname, "../admin/foresporsler.html"), "utf8"),
     /foresporsler\.js\?v=20261211-stadfesta-tid1/);
 });

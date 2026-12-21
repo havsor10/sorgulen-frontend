@@ -1,0 +1,185 @@
+/*
+ * Sesongpynt for forsiden (jul 2026).
+ * Alt er skjult som standard og vises kun når <html> har klassen
+ * "jul-active". Klassen settes av et lite inline-skript i index.html og
+ * fjernes automatisk 2. januar 2027 kl. 00:00 Europe/Oslo.
+ * Ingen eksterne ressurser. All pynt er pointer-events:none og aria-hidden.
+ */
+
+.jul-lights,
+.jul-greeting,
+.jul-snow,
+.jul-atv { display: none; }
+
+/* ---------- Lysslynge rett under navigasjonen ---------- */
+html.jul-active .jul-lights {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  z-index: 3;
+  pointer-events: none;
+  /* Ledning som henger i buer, 96px per periode */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24'%3E%3Cpath d='M0 2 Q48 18 96 2' fill='none' stroke='%23b89b62' stroke-opacity='.55' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center top;
+  background-size: 96px 24px;
+}
+html.jul-active .jul-lights span {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-position: center top;
+  background-size: 96px 24px;
+  animation: jul-twinkle 3.4s ease-in-out infinite;
+  will-change: opacity;
+}
+html.jul-active .jul-lights span:nth-child(1) {
+  background-image: radial-gradient(circle at 24px 12px, #fff7e2 0 2.4px, rgba(255,226,160,.55) 3.4px, rgba(255,214,140,0) 8px);
+}
+html.jul-active .jul-lights span:nth-child(2) {
+  background-image: radial-gradient(circle at 48px 14px, #ffd77a 0 2.6px, rgba(240,190,90,.55) 3.6px, rgba(240,190,90,0) 9px);
+  animation-duration: 4.2s;
+  animation-delay: -1.3s;
+}
+html.jul-active .jul-lights span:nth-child(3) {
+  background-image: radial-gradient(circle at 72px 12px, #fff3d4 0 2.4px, rgba(255,222,150,.55) 3.4px, rgba(255,214,140,0) 8px);
+  animation-duration: 3.8s;
+  animation-delay: -2.4s;
+}
+@keyframes jul-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+/* ---------- Julehilsen over «Florø og Kinn» ---------- */
+html.jul-active .jul-greeting {
+  display: block;
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 0 auto 22px;
+  max-width: 640px;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+}
+html.jul-active .jul-greeting p { margin: 0; }
+html.jul-active .jul-greeting-title {
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.1;
+  letter-spacing: .01em;
+  color: #e8c77e;
+  text-shadow: 0 0 18px rgba(232,199,126,.28), 0 2px 10px rgba(0,0,0,.45);
+}
+html.jul-active .jul-greeting-sub {
+  margin-top: 6px !important;
+  font-style: italic;
+  font-size: clamp(14px, 1.25vw, 16px);
+  line-height: 1.4;
+  color: rgba(244,230,198,.86);
+  text-wrap: balance;
+  text-shadow: 0 1px 8px rgba(0,0,0,.5);
+}
+
+/* Bruk eksisterende tomrom: mindre topp-padding, så CTA ikke flyttes ned */
+html.jul-active #hjem .premium-hero-inner {
+  padding-top: 34px;
+  row-gap: 0;
+}
+@media (max-width: 1024px) {
+  html.jul-active .jul-greeting { margin-bottom: 18px; }
+}
+@media (max-width: 720px) {
+  html.jul-active #hjem .premium-hero-inner {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    padding-top: 26px !important;
+  }
+  html.jul-active .jul-greeting { margin-bottom: 14px; }
+  html.jul-active .jul-greeting-title { font-size: clamp(26px, 8vw, 32px); }
+  html.jul-active .jul-greeting-sub { font-size: 13.5px; margin-top: 4px !important; }
+}
+
+/* ---------- Snø over bakgrunnen ---------- */
+html.jul-active .jul-snow {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40; /* under header (50), meny (60) og kontaktknapp (1000) */
+}
+.jul-snow i {
+  position: absolute;
+  top: -12px;
+  left: var(--x, 50%);
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 50%;
+  background: #fff;
+  opacity: var(--o, .6);
+  filter: blur(.3px);
+  animation: jul-fall var(--d, 12s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+@keyframes jul-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--dx, 20px), calc(100vh + 24px), 0); }
+}
+
+/* ---------- ATV med brøyteskjær (én gang per økt) ---------- */
+html.jul-active .jul-atv {
+  display: block;
+  position: fixed;
+  left: 0;
+  bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  width: 96px;
+  height: 48px;
+  z-index: 45; /* under header, meny og kontaktknapp */
+  pointer-events: none;
+  opacity: .92;
+  transform: translate3d(-130px, 0, 0);
+  animation: jul-drive 15s linear forwards;
+  will-change: transform;
+}
+.jul-atv svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.jul-atv .jul-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jul-spin .7s linear infinite;
+}
+.jul-atv .jul-chassis {
+  animation: jul-bounce .45s ease-in-out infinite alternate;
+}
+.jul-atv .jul-spray {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: jul-spray .6s ease-out infinite;
+}
+.jul-atv .jul-spray:nth-of-type(2) { animation-delay: -.2s; }
+.jul-atv .jul-spray:nth-of-type(3) { animation-delay: -.4s; }
+@keyframes jul-drive {
+  0%   { transform: translate3d(-130px, 0, 0); opacity: 0; }
+  4%   { opacity: .92; }
+  96%  { opacity: .92; }
+  100% { transform: translate3d(calc(100vw + 30px), 0, 0); opacity: 0; }
+}
+@keyframes jul-spin { to { transform: rotate(360deg); } }
+@keyframes jul-bounce { from { transform: translateY(0); } to { transform: translateY(-.8px); } }
+@keyframes jul-spray {
+  0%   { transform: translate(0, 0) scale(.6); opacity: .9; }
+  100% { transform: translate(6px, -8px) scale(1.1); opacity: 0; }
+}
+
+/* ---------- Redusert bevegelse og utskrift ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.jul-active .jul-lights span { animation: none !important; opacity: 1; }
+  html.jul-active .jul-snow,
+  html.jul-active .jul-atv { display: none !important; }
+}
+@media print {
+  .jul-lights, .jul-snow, .jul-atv { display: none !important; }
+}

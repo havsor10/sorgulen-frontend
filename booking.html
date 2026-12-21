@@ -23,8 +23,24 @@
   <style>
     .booking-wrap{max-width:980px;margin:0 auto;padding:24px 18px 60px}
     .booking-card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:18px;margin-bottom:18px}
-    .booking-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .booking-grid.one{grid-template-columns:1fr}
+    .booking-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .booking-grid.one{grid-template-columns:minmax(0,1fr)}
+    .booking-grid > *, .booking-card {min-width:0}
+    .booking-service-summary{display:grid;gap:5px;padding:15px 16px;margin-bottom:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+    .booking-service-summary strong{font-size:1.1rem;color:var(--text);overflow-wrap:anywhere}
+    .booking-service-summary span{font-size:.9rem;color:var(--muted);overflow-wrap:anywhere}
+    .booking-service-summary.hidden,.booking-date-shortcuts.hidden{display:none}
+    .booking-date-shortcuts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+    .booking-date-shortcuts button{flex:1 1 100px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#101827;color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+    .booking-date-shortcuts button[aria-pressed="true"]{background:#0d2a1b;border-color:#5fd38d;color:#e1fae9}
+    .booking-date-shortcuts button:disabled{opacity:.45;cursor:not-allowed}
+    .booking-card input,.booking-card select,.booking-card textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+    #bookingDate{display:block;min-height:48px;font:inherit;-webkit-appearance:none;appearance:none;text-align:left}
+    #bookingDate::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
+    #bookingDate::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0}
+    .booking-steps .step{min-width:0}
+    .booking-steps .step span{flex:0 0 30px}
+    .booking-steps .step strong{overflow-wrap:anywhere}
     .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
     .slot-btn{padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#101827;color:#f3f6ff;cursor:pointer;font-weight:700}
     .slot-btn.disabled{opacity:.35;cursor:not-allowed}
@@ -42,11 +58,17 @@
     .snow-shift-free{background:rgba(95,211,141,.08);border-color:rgba(95,211,141,.35);font-weight:700}
     @media(max-width:720px){.snow-shift-alert h3{font-size:1.2rem}.snow-shift-alert{padding:15px!important}}
     .error{background:rgba(255,184,76,.08);border-color:rgba(255,184,76,.35)}
+    .booking-wrap .hidden{display:none!important}
     .hidden{display:none}
     textarea,input,select{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:#0e1523;color:#f3f6ff}
     label{display:grid;gap:6px;font-size:14px}
     .cta-row{display:flex;gap:10px;flex-wrap:wrap}
-    @media (max-width:720px){.booking-grid{grid-template-columns:1fr}}
+    @media (max-width:720px){
+      .booking-grid{grid-template-columns:minmax(0,1fr)}
+      .booking-wrap .booking-steps{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+      .booking-wrap .step{flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:8px 4px;gap:5px;min-height:0;border-radius:12px;font-size:12px;line-height:1.2}
+      .booking-wrap .step span{flex:0 0 26px;width:26px;height:26px}
+    }
   </style>
 </head>
 <body>
@@ -77,19 +99,30 @@
 </section>
 <main class="booking-wrap premium-booking-wrap">
   <section id="bookingSteps" class="booking-steps" aria-label="Slik går du fram">
-    <div class="step active"><span>1</span><strong>Vel teneste og dato</strong></div>
-    <div class="step"><span>2</span><strong id="bookingStepTime">Sjå kva som er mogleg</strong></div>
-    <div class="step"><span>3</span><strong id="bookingStepSend">Send inn</strong></div>
+    <div id="bookingStage1" class="step active" aria-current="step"><span>1</span><strong id="bookingStepDate">Vel dato</strong></div>
+    <div id="bookingStage2" class="step"><span>2</span><strong id="bookingStepTime">Vel tidspunkt</strong></div>
+    <div id="bookingStage3" class="step"><span>3</span><strong id="bookingStepSend">Send inn</strong></div>
   </section>
   <div id="bookingSelection" class="booking-card">
-    <div class="booking-grid">
-      <label>Tjeneste
-        <select id="serviceSelect"></select>
-      </label>
-      <label>Dato
-        <input id="bookingDate" type="date" />
-      </label>
+    <div id="serviceSummary" class="booking-service-summary hidden">
+      <strong id="serviceName"></strong>
+      <span id="servicePrice"></span>
     </div>
+    <div class="booking-grid one" id="bookingFields">
+      <label id="serviceChoice" class="hidden" for="serviceSelect">Tjeneste
+        <select id="serviceSelect" disabled></select>
+      </label>
+      <div>
+        <label for="bookingDate">Vel dato
+          <input id="bookingDate" type="date" disabled />
+        </label>
+        <div id="bookingDateShortcuts" class="booking-date-shortcuts hidden">
+          <button id="bookingToday" type="button" aria-pressed="false" disabled>I dag</button>
+          <button id="bookingTomorrow" type="button" aria-pressed="false" disabled>I morgon</button>
+        </div>
+      </div>
+    </div>
+    <a id="bookingOtherService" class="btn secondary hidden" href="booking.html">Sjå tilgjengeleg teneste</a>
     <div id="message" class="notice hidden" role="status"></div>
     <div id="bookingModeNotice" class="notice hidden" role="status" aria-live="polite">
       <div id="bookingRequestWarning" class="hidden snow-shift-alert" role="alert">
@@ -145,7 +178,7 @@
 </main>
 <script src="config.js"></script>
 <script src="app.js"></script>
-<script src="booking.js?v=20261211-request-copy1"></script>
+<script src="booking.js?v=20261221-smart-date1"></script>
 
 <footer class="site-footer-premium" role="contentinfo">
   <div class="footer-inner">

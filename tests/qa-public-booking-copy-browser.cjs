@@ -37,7 +37,7 @@ const server = http.createServer(async (req, res) => {
   if (p.startsWith("/api/")) return json(res, {items:[]});
   const page = p === "/utleie/" ? "/utleie/index.html" : p.startsWith("/utleie/bestill/") ? "/utleie/bestill.html" : p;
   const file = path.resolve(root,"."+page);
-  if (!file.startsWith(root+"/") || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+  if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
   res.writeHead(200,{"Content-Type":mime[path.extname(file)] || "application/octet-stream"});
   fs.createReadStream(file).pipe(res);
 });
@@ -61,6 +61,20 @@ const fillContact = async page => {
     assert.equal(await page.locator("#serviceSelect").inputValue(),"");
     assert.equal(await page.locator("#bookingDate").isDisabled(),true);
     await page.goto(origin+"/booking.html?service=Br%C3%B8yting");
+    await page.locator("#serviceSummary").waitFor();
+    assert.equal(await page.locator("#serviceSelect").isHidden(),true);
+    assert.equal(await page.locator("#servicePrice").innerText(),"350 kr oppmøte + 650 kr/time");
+    assert.equal(await page.locator("#bookingDate").isEnabled(),true);
+    for(const width of [320,360,390,430,768,1280]){
+      await page.setViewportSize({width,height:844});
+      const limits=await page.evaluate(()=>{
+        const card=document.getElementById("bookingSelection").getBoundingClientRect();
+        const input=document.getElementById("bookingDate").getBoundingClientRect();
+        return {inside:input.left>=card.left && input.right<=card.right,overflow:document.documentElement.scrollWidth>innerWidth};
+      });
+      assert.deepEqual(limits,{inside:true,overflow:false},"width "+width);
+    }
+    await page.setViewportSize({width:390,height:844});
     await val(page,"bookingDate",requestDay);
     await page.getByRole("heading",{name:"Be om brøyting"}).waitFor();
     await same(page,"bookingLead",/ikkje avtalt/);
@@ -89,7 +103,7 @@ const fillContact = async page => {
     await page.waitForURL("**/booking-bekreftelse.html");
     assert.equal(submitted[1][0],"/api/bookings");
     await page.goto(origin+"/utleie/");
-    assert.equal(await page.locator(".rental-card:visible").count(),18);
+    assert.equal(await page.locator(".rental-card:visible").count(),19);
     const tag=page.getByRole("button",{name:"Transport",exact:true});
     await tag.focus();
     await page.keyboard.press("Enter");
@@ -99,8 +113,11 @@ const fillContact = async page => {
     const all=page.getByRole("button",{name:"Alt utstyr",exact:true});
     await all.focus();
     await page.keyboard.press("Space");
-    assert.equal(await page.locator(".rental-card:visible").count(),18);
-    await page.locator(".rental-card").filter({hasText:"Gaupen A1325"}).getByRole("link",{name:"Be om leie"}).click();
+    assert.equal(await page.locator(".rental-card:visible").count(),19);
+    await page.locator(".rental-card").filter({hasText:"Gaupen A1325"}).getByRole("link",{name:"Se pris og info"}).click();
+    await page.waitForURL("**/gaupen-a1325-varehenger.html");
+    // Direct rental flow is still independently tested; the public catalog currently links to product information.
+    await page.goto(origin+"/utleie/bestill/gaupen-a1325-varehenger");
     await page.getByRole("heading",{name:"Leieforespørsel: Gaupen test",exact:true}).waitFor();
     await val(page,"rentalStart",bookingDay);
     await val(page,"rentalEnd",returnDay);

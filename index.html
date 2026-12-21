@@ -38,6 +38,17 @@
   <link rel="stylesheet" href="maintenance.css" />
   <script src="maintenance.js" defer></script>
 
+  <!-- Julepynt: kun forsiden. Aktiv fra 19.12.2026 til 02.01.2027 kl. 00:00 Europe/Oslo (= 2027-01-01 23:00 UTC). -->
+  <link rel="stylesheet" href="jul.css?v=20261219" />
+  <script>
+    (function () {
+      var cfg = window.SORGULEN_JUL = { start: Date.UTC(2026, 11, 18, 23, 0, 0), end: Date.UTC(2027, 0, 1, 23, 0, 0) };
+      var now = Date.now();
+      if (now >= cfg.start && now < cfg.end) document.documentElement.classList.add("jul-active");
+    })();
+  </script>
+  <script src="jul.js?v=20261219" defer></script>
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -122,7 +133,12 @@
   </header>
 
   <section id="hjem" class="hero premium-hero">
+    <div class="jul-lights" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="hero-inner premium-hero-inner">
+      <div class="jul-greeting">
+        <p class="jul-greeting-title">God jul, Florø!</p>
+        <p class="jul-greeting-sub">Vi ønsker alle en riktig god jul og et godt nyttår.</p>
+      </div>
       <div class="hero-copy">
         <span class="eyebrow">Florø og Kinn</span>
         <h1>Sørgulen Industriservice</h1>

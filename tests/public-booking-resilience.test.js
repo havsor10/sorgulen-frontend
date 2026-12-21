@@ -21,6 +21,9 @@ function createElement(id = "") {
   const result = {
     id, value: "", textContent: "", innerHTML: "", children: [],
     disabled: false,
+    attributes: {},
+    setAttribute(k,v) { this.attributes[k] = v; },
+    removeAttribute(k) { delete this.attributes[k]; },
     className: "",
     classList: {
       add(value) { classes.add(value); },
@@ -35,11 +38,12 @@ function createElement(id = "") {
   return result;
 }
 
-function boot(fetch) {
+function boot(fetch, search = "") {
   const ids = [
     "serviceSelect", "bookingDate", "slotsWrap", "slots", "formWrap", "successWrap", "message",
     "submitBooking", "bookingTitle", "customerName", "customerPhone", "customerEmail",
-    "customerAddress", "comment",
+    "customerAddress", "comment", "serviceChoice", "serviceSummary", "serviceName", "servicePrice",
+    "bookingStepDate", "bookingFields", "bookingOtherService", "bookingDateShortcuts", "bookingToday", "bookingTomorrow",
   ];
   const el = Object.fromEntries(ids.map((id) => [id, createElement(id)]));
   el.submitBooking.textContent = "Send bestilling";
@@ -52,7 +56,7 @@ function boot(fetch) {
   let seed = 0;
   const win = {
     CONFIG: { API_BASE_URL: "https://api.example.test/api" },
-    location: { search: "", href: "" },
+    location: { search, href: "" },
     crypto: { randomUUID: () => "550e8400-e29b-41d4-a716-" + String(++seed).padStart(12, "0") },
   };
   const doc = {
@@ -171,6 +175,67 @@ test("bookable=false skal ikkje gi direkte booking på nettsida", async () => {
 });
 
 test("publisert HTML lastar nye booking-scriptet", () => {
-  assert.match(html, /booking\.js\?v=20261211-request-copy1/);
+  assert.match(html, /booking\.js\?v=20261221-smart-date1/);
   assert.doesNotMatch(html, /height="34" \/ decoding="async"/);
+});
+
+test("einaste teneste vert vald utan valmeny; snøpris vert vist som trygg tekst", async () => {
+  const { el } = boot((url) => Promise.resolve(mockResponse({ services })));
+  assert.equal(el.bookingDate.disabled, true);
+  await flush();
+  assert.equal(el.serviceChoice.classList.contains("hidden"), true);
+  assert.equal(el.serviceSummary.classList.contains("hidden"), false);
+  assert.equal(el.serviceName.textContent, services[0].name);
+  assert.equal(el.servicePrice.textContent, "350 kr oppmøte + 650 kr/time");
+  assert.equal(el.serviceSelect.value, "s1");
+  assert.equal(el.bookingDate.disabled, false);
+  assert.equal(el.bookingStepDate.textContent, "Vel dato");
+});
+
+test("fleire bookbare tenester gir ekte tenesteval, ikkje ein fast snøpris", async () => {
+  const other = {_id: "s2", key: "other", name: "Annan teneste", active: true, bookable: true, priceText: "500 kr"};
+  const { el } = boot(() => Promise.resolve(mockResponse({services: [...services, other]})));
+  await flush();
+  assert.equal(el.serviceChoice.classList.contains("hidden"), false);
+  assert.equal(el.serviceSummary.classList.contains("hidden"), true);
+  assert.equal(el.serviceSelect.disabled, false);
+  el.serviceSelect.value = "s2";
+  el.serviceSelect.emit("change");
+  assert.equal(el.bookingDate.disabled, false);
+  assert.equal(el.bookingStepDate.textContent, "Vel teneste og dato");
+});
+
+test("utilgjengeleg tenestelenke vert ikkje automatisk gjort om til brøytebestilling", async () => {
+  const {el} = boot(() => Promise.resolve(mockResponse({services})), "?service=Dekkskift");
+  await flush();
+  assert.equal(el.serviceSelect.value, "");
+  assert.equal(el.bookingDate.disabled, true);
+  assert.equal(el.serviceChoice.classList.contains("hidden"), true);
+  assert.equal(el.bookingOtherService.classList.contains("hidden"), false);
+});
+
+test("morgondagens snarveg hentar berre kapasitet for rett teneste og dato", async () => {
+  let queried;
+  const {el} = boot((url) => {
+    if (url.endsWith("/services")) return Promise.resolve(mockResponse({services}));
+    queried = new URL(url);
+    return Promise.resolve(mockResponse({allSlots:["14:00"],bookedTimes:[]}));
+  });
+  await flush();
+  el.bookingTomorrow.emit("click");
+  await flush();
+  assert.equal(el.bookingDate.value, nextDate(el.bookingDate.min,1));
+  assert.equal(queried.searchParams.get("date"), el.bookingDate.value);
+  assert.equal(queried.searchParams.get("serviceId"), "s1");
+  assert.equal(el.bookingTomorrow.attributes["aria-pressed"], "true");
+});
+
+test("tom tenesteliste og nettfeil sperrar datoval og snarvegar", async () => {
+  for (const fetch of [() => Promise.resolve(mockResponse({services:[]})), () => Promise.reject(new Error("offline"))]) {
+    const {el} = boot(fetch);
+    await flush();
+    assert.equal(el.bookingFields.classList.contains("hidden"), true);
+    assert.equal(el.bookingDate.disabled, true);
+    assert.equal(el.bookingToday.disabled, true);
+  }
 });

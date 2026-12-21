@@ -13,6 +13,17 @@
   const bookingHours = document.getElementById("bookingHours");
   const bookingCancellation = document.getElementById("bookingCancellation");
   const bookingStepTime = document.getElementById("bookingStepTime");
+  const bookingStepDate = document.getElementById("bookingStepDate");
+  const bookingStages = [1,2,3].map(n => document.getElementById("bookingStage" + n));
+  const serviceChoice = document.getElementById("serviceChoice");
+  const serviceSummary = document.getElementById("serviceSummary");
+  const serviceName = document.getElementById("serviceName");
+  const servicePrice = document.getElementById("servicePrice");
+  const bookingOtherService = document.getElementById("bookingOtherService");
+  const bookingFields = document.getElementById("bookingFields");
+  const bookingDateShortcuts = document.getElementById("bookingDateShortcuts");
+  const bookingToday = document.getElementById("bookingToday");
+  const bookingTomorrow = document.getElementById("bookingTomorrow");
   const bookingStepSend = document.getElementById("bookingStepSend");
   const bookingSteps = document.getElementById("bookingSteps");
   const bookingSelection = document.getElementById("bookingSelection");
@@ -33,6 +44,7 @@
   const requestedServiceKey = ({ "brøyting": "broyting", "broyting": "broyting", "dekkskift": "dekkskift" })[requestedServiceName] || "";
 
   let services = [];
+  let allowedServices = [];
   let selectedService = null;
   let selectedTime = null;
   let availabilityRequest = 0;
@@ -68,16 +80,59 @@
   }
   function hideMessage() { messageEl.classList.add('hidden'); }
 
+  function setVisible(el, visible) {
+    if (el) el.classList[visible ? "remove" : "add"]("hidden");
+  }
+  function setStage(active) {
+    bookingStages.forEach((stage, index) => {
+      if (!stage) return;
+      stage.classList[index + 1 === active ? "add" : "remove"]("active");
+      if (index + 1 === active) stage.setAttribute("aria-current", "step");
+      else stage.removeAttribute("aria-current");
+    });
+  }
+  function publicPrice(service) {
+    // Preserve the agreed public snow price until the catalogue contains both components.
+    return service.key === "broyting" ? "350 kr oppmøte + 650 kr/time" : (service.priceText || "");
+  }
+  function updateDateShortcuts() {
+    [[bookingToday, todayOslo()], [bookingTomorrow, maxDateOslo(1)]].forEach(([button, date]) => {
+      if (!button) return;
+      button.disabled = bookingDate.disabled;
+      button.setAttribute("aria-pressed", String(bookingDate.value === date));
+    });
+  }
+  function renderServiceChoice() {
+    const single = allowedServices.length === 1;
+    serviceSelect.disabled = allowedServices.length <= 1;
+    setVisible(serviceChoice, allowedServices.length > 1);
+    setVisible(serviceSummary, single && !!selectedService);
+    setVisible(bookingDateShortcuts, !!selectedService);
+    if (single && selectedService) {
+      if (serviceName) serviceName.textContent = selectedService.name;
+      if (servicePrice) {
+        servicePrice.textContent = publicPrice(selectedService);
+        setVisible(servicePrice, !!servicePrice.textContent);
+      }
+    }
+    if (bookingStepDate) bookingStepDate.textContent = allowedServices.length > 1 ? "Vel teneste og dato" : "Vel dato";
+    bookingDate.disabled = !selectedService;
+    updateDateShortcuts();
+  }
+
   function renderModeCopy(mode) {
     const request = mode === "request";
     const direct = mode === "booking";
     bookingTitle.textContent = request ? "Be om brøyting"
-      : direct && selectedService ? "Bestill " + selectedService.name : "Bestilling og førespurnad";
+      : direct && selectedService ? "Bestill " + selectedService.name
+      : selectedService?.key === "broyting" ? "Sjekk brøytedato" : "Bestilling og førespurnad";
     if (bookingLead) bookingLead.textContent = request
       ? "Send inn ønsket ditt. Brøyting er ikkje avtalt før du får ei stadfesting."
       : direct ? "Vel ei ledig tid og send bestillinga. Du får kvittering på e-post."
-      : "Vel en teneste og dato for å sjå om du kan bestille direkte eller sende ei førespurnad.";
-    if (bookingStepTime) bookingStepTime.textContent = request ? "Vel ønskt tid" : direct ? "Vel ledig tid" : "Sjå kva som er mogleg";
+      : allowedServices.length === 1 && selectedService
+        ? "Vel dato for å sjå om du kan bestille direkte eller sende ei førespurnad."
+        : "Vel ei teneste og dato for å sjå om du kan bestille direkte eller sende ei førespurnad.";
+    if (bookingStepTime) bookingStepTime.textContent = request ? "Vel ønskt tid" : direct ? "Vel ledig tid" : "Vel tidspunkt";
     if (bookingStepSend) bookingStepSend.textContent = request ? "Send førespurnad" : direct ? "Send bestilling" : "Send inn";
     bookingHours?.classList.toggle("hidden", !direct);
     bookingCancellation?.classList.toggle("hidden", !direct);
@@ -100,7 +155,7 @@
     const data = await res.json();
     if (!Array.isArray(data.services)) throw new Error("Ugyldig svar frå tenestelista.");
     services = data.services;
-    const allowed = services.filter((service) => service.active !== false && service.bookable === true);
+    const allowed = allowedServices = services.filter((service) => service.active !== false && service.bookable === true);
     serviceSelect.replaceChildren();
     // Tenestenamn er data frå serveren, aldri HTML som skal tolkast.
     for (const service of allowed) {
@@ -108,13 +163,13 @@
       option.value = String(service._id);
       // The live service catalogue still contains incomplete snow priceText ("Fra 350 kr").
       // Show both agreed components without changing how backend pricing is calculated.
-      const publicPrice = service.key === "broyting" ? "350 kr oppmøte + 650 kr/time" : (service.priceText || "");
-      option.textContent = service.name + " – " + publicPrice;
+      const price = publicPrice(service);
+      option.textContent = service.name + (price ? " – " + price : "");
       serviceSelect.appendChild(option);
     }
     if (!allowed.length) {
-      serviceSelect.disabled = true;
-      bookingDate.disabled = true;
+      renderServiceChoice();
+      setVisible(bookingFields, false);
       showMessage("Ingen tenester er opne for direkte bestilling. Send gjerne ei prisførespurnad i staden.", "error");
       return;
     }
@@ -127,14 +182,19 @@
       serviceSelect.appendChild(unavailable);
       serviceSelect.value = "";
       selectedService = null;
+      renderServiceChoice();
       renderModeCopy(null);
-      bookingDate.disabled = true;
-      showMessage("Tenesta i lenka er ikkje tilgjengeleg for bestilling. Du kan velje ei anna teneste.", "error");
+      setVisible(bookingOtherService, allowed.length === 1);
+      showMessage(allowed.length === 1
+        ? "Tenesta i lenka er ikkje tilgjengeleg for bestilling. Du kan sjå den tilgjengelege tenesta i staden."
+        : "Tenesta i lenka er ikkje tilgjengeleg for bestilling. Du kan velje ei anna teneste.", "error");
       return;
     }
     selectedService = pre || allowed[0];
     serviceSelect.value = String(selectedService._id);
+    renderServiceChoice();
     renderModeCopy(null);
+    hideMessage();
     if (bookingDate.value) await loadAvailability();
   }
 
@@ -191,9 +251,12 @@
     }
     hideMessage();
     slotsWrap.classList.remove('hidden');
+    setStage(2);
 
     const futureSlots = allSlots.filter(t => !isPastSlot(bookingDate.value, t));
     if (!futureSlots.length) {
+      slotsWrap.classList.add("hidden");
+      setStage(1);
       showMessage('Ingen ledige tider igjen i dag. Velg en annen dato.', 'error');
       return;
     }
@@ -212,6 +275,7 @@
           btn.classList.add('active');
           selectedTime = time;
           formWrap.classList.remove('hidden');
+          setStage(3);
         });
       }
       slotsEl.appendChild(btn);
@@ -220,6 +284,8 @@
 
   async function loadAvailability() {
     const seq = ++availabilityRequest;
+    setStage(1);
+    updateDateShortcuts();
     selectedTime = null;
     bookingMode = "booking";
     renderModeCopy(null);
@@ -232,6 +298,11 @@
     if (!selectedService || !bookingDate.value) { hideMessage(); return; }
     const serviceId = String(selectedService._id);
     const day = bookingDate.value;
+    setDateLimits();
+    if (day < bookingDate.min || day > bookingDate.max) {
+      showMessage("Vel ein dato innanfor dei neste 30 dagane.", "error");
+      return;
+    }
     showMessage("Hentar ledige tider …");
     try {
       const res = await fetch(`${API_BASE}/availability?serviceId=${encodeURIComponent(serviceId)}&date=${encodeURIComponent(day)}`, { cache: "no-store" });
@@ -339,13 +410,28 @@
   }
 
   serviceSelect.addEventListener('change', () => {
-    selectedService = services.find(s => s._id === serviceSelect.value) || null;
-    bookingDate.disabled = !selectedService;
+    selectedService = allowedServices.find(s => String(s._id) === serviceSelect.value) || null;
+    renderServiceChoice();
+    setVisible(bookingOtherService, false);
     loadAvailability();
   });
   bookingDate.addEventListener('change', loadAvailability);
+  [[bookingToday, todayOslo], [bookingTomorrow, () => maxDateOslo(1)]].forEach(([button, date]) => {
+    button?.addEventListener("click", () => {
+      if (bookingDate.disabled || !selectedService) return;
+      bookingDate.value = date();
+      loadAvailability();
+    });
+  });
   submitBtn.addEventListener('click', submitBooking);
 
   setDateLimits();
-  loadServices().catch(() => showMessage('Kunne ikke hente tjenester akkurat nå.', 'error'));
+  bookingDate.disabled = true;
+  serviceSelect.disabled = true;
+  showMessage("Hentar tilgjengelege tenester …");
+  loadServices().catch(() => {
+    renderServiceChoice();
+    setVisible(bookingFields, false);
+    showMessage("Kunne ikkje hente tenester akkurat no. Last inn sida på nytt eller kontakt oss.", "error");
+  });
 })();

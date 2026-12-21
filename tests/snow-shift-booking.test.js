@@ -181,5 +181,5 @@ test("snow admin keeps requests separate from booked jobs, with a direct review 
   assert.match(script, /renderEnquiries\(data\)/);
   assert.match(script, /renderInbox\(data\)/);
   assert.match(html, /broyting\.js\?v=20261212-oppdrag1/);
-  assert.match(read("booking.html"), /booking\.js\?v=20261211-request-copy1/);
+  assert.match(read("booking.html"), /booking\.js\?v=20261221-smart-date1/);
 });
