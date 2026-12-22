@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="../assets/logo.png">
   <link rel="stylesheet" href="admin.css">
-  <link rel="stylesheet" href="felt.css?v=20261211-field-hierarchy">
+  <link rel="stylesheet" href="felt.css?v=20261222-field-board">
 </head>
 <body class="field-body">
   <header class="field-topbar">
@@ -25,7 +25,7 @@
   <main class="field-main">
     <div id="fieldStatus" class="field-status" role="status" aria-live="polite"></div>
     <button id="fieldSyncBadge" class="field-sync-badge is-synced" type="button" aria-haspopup="dialog">
-      <span class="field-sync-dot"></span><span id="fieldSyncText">Alt synkronisert</span>
+      <span class="field-sync-dot"></span><span id="fieldSyncText">Feltregistreringar synka</span>
     </button>
 
     <section class="field-view is-active" data-view="today" aria-labelledby="todayTitle">
@@ -37,6 +37,10 @@
         <button id="refreshFieldBtn" class="field-icon-btn" type="button" aria-label="Oppdater">↻</button>
       </div>
 
+      <section id="fieldBoard" class="field-board" aria-label="Arbeidsoversikt">
+        <div class="field-board-loading" role="status">Hentar bestillingar og arbeidsplan…</div>
+      </section>
+
       <section id="activeJobCard" class="field-card field-active-card">
         <div class="field-loading">Henter aktivt oppdrag…</div>
       </section>
@@ -45,7 +49,7 @@
 
       <section class="field-section">
         <div class="field-section-head">
-          <div><p class="field-kicker">Kø</p><h2>Neste oppdrag</h2></div>
+          <div><p class="field-kicker">Kø</p><h2>Opne oppdrag</h2></div>
           <button class="field-text-btn" type="button" data-open="new-job">+ Nytt</button>
         </div>
         <div id="todayQueue" class="field-stack"><div class="field-loading">Henter oppdrag…</div></div>
@@ -136,6 +140,6 @@
   <script src="../config.js?v=20260922-felt1"></script>
   <script src="work-order-time.js?v=20260918-session1-audit1"></script>
   <script src="field-offline.js?v=20260924-offline1"></script>
-  <script src="felt.js?v=20261211-field-hierarchy" defer></script>
+  <script src="felt.js?v=20261222-field-board" defer></script>
 </body>
 </html>

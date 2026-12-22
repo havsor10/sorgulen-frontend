@@ -9,6 +9,12 @@
 
   const state = {
     home: null,
+    homeFresh: false,
+    board: null,
+    boardFresh: false,
+    boardLoading: false,
+    boardTab: "",
+    boardExpanded: false,
     workOrders: [],
     customers: [],
     defaultService: null,
@@ -172,7 +178,7 @@
       text.textContent = (state.syncSummary.pending + state.syncSummary.syncing) + " venter på synk";
     } else {
       badge.classList.add("is-synced");
-      text.textContent = "Alt synkronisert";
+      text.textContent = "Feltregistreringar synka";
     }
 
     const itemsRoot = el("fieldSyncItems");
@@ -307,6 +313,135 @@
   function isImmediateFieldTask(task) {
     const descriptor = [task.href, task.statusLabel, task.title].join(" ");
     return task.priority === "critical" && !/faktur|invoice|betal|purring|økonomi/i.test(descriptor);
+  }
+
+  const BOARD_KEYS = ["incoming", "overdue", "scheduleToday", "scheduleTomorrow", "later", "needsPlan"];
+
+  function boardDate(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) ? value.split("-").reverse().slice(0, 2).join(".") : "";
+  }
+
+  function validFieldBoard(data) {
+    return data?.ok === true && BOARD_KEYS.every((key) => Array.isArray(data[key]))
+      && Boolean(boardDate(data.today)) && Boolean(boardDate(data.tomorrow))
+      && Number.isFinite(Date.parse(data.generatedAt));
+  }
+
+  function boardRow(item, extra = "") {
+    const date = boardDate(item.date);
+    const meta = [item.title, date, item.time ? "kl. " + item.time : ""].filter(Boolean).join(" · ");
+    // Links are generated from known server-side routes. Reject anything else
+    // before interpolating into HTML, even if the cached data was modified.
+    const safe = /^(?:order-detail|foresporsler|utleie-bestillinger|broyting|oppdrag|admin-dashboard|kundeportal|faktura-ny|faktura-detalj|fakturaer|innboks)\.html(?:\?[a-zA-Z0-9%=&_-]+)?$/.test(item.href || "");
+    const tag = safe ? "a" : "div";
+    return '<' + tag + ' class="field-board-row"' + (safe ? ' href="' + esc(fieldTaskHref(item.href)) + '"' : '') + '>' +
+      '<div><strong>' + esc(item.customer || "Ukjent kunde") + '</strong><small>' + esc(meta) + '</small>' +
+      '<span class="field-board-row-status">' + esc(extra || item.status || "Krev oppfølging") + '</span></div>' +
+      (safe ? '<span class="field-board-chevron" aria-hidden="true">›</span>' : '') + '</' + tag + '>';
+  }
+
+  function renderFieldBoard() {
+    const node = el("fieldBoard");
+    if (!node) return;
+    const board = state.board;
+    const hasData = validFieldBoard(board);
+    const incoming = hasData ? board.incoming : [];
+    const represented = new Set(hasData ? [
+      ...board.incoming, ...board.overdue, ...board.scheduleToday, ...board.scheduleTomorrow, ...board.later, ...board.needsPlan,
+    ].map((row) => row.href) : []);
+    const visibleWarnings = state.homeFresh ? actionableTasks() : [];
+    // The source-board already includes these booking/request reminders.
+    // Keep actual additional work (including billing and conflicts) in today's plan.
+    const extraWarnings = visibleWarnings.filter((task) => {
+      if (task.type === "rental" && incoming.some((row) => row.type === "rental")) return false;
+      if (["request", "booking"].includes(task.type) && represented.has(task.href) && task.statusLabel !== "KOLLISJON") return false;
+      return true;
+    });
+    const today = hasData ? [
+      ...board.overdue.map((row) => ({ ...row, extra: "Passert dato · " + row.status })),
+      ...board.scheduleToday,
+      ...board.needsPlan,
+      ...extraWarnings.map((task) => ({ customer: task.title, title: task.detail || task.actionLabel, status: task.statusLabel, href: task.href })),
+    ] : [];
+    const tomorrow = hasData ? board.scheduleTomorrow : [];
+    const later = hasData ? board.later : [];
+    const tabs = [
+      { key: "incoming", label: "Til behandling", rows: incoming },
+      { key: "today", label: "I dag", date: boardDate(board?.today), rows: today },
+      { key: "tomorrow", label: "I morgon", date: boardDate(board?.tomorrow), rows: tomorrow },
+      { key: "later", label: "Seinare", rows: later },
+    ];
+    if (!state.boardTab && hasData) state.boardTab = incoming.length ? "incoming" : "today";
+    const active = tabs.find((tab) => tab.key === state.boardTab) || tabs[0];
+    const focused = document.activeElement?.dataset?.boardTab;
+    const moreFocused = document.activeElement?.hasAttribute?.("data-board-more");
+    const fresh = hasData && state.boardFresh && board.today === osloToday() && Date.now() - Date.parse(board.generatedAt) < 120_000;
+    // No data and stale data are deliberately different from a successful zero.
+    const status = fresh
+      ? "Oppdatert " + new Intl.DateTimeFormat("nb-NO", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit" }).format(new Date(board.generatedAt))
+      : hasData ? "Ikkje oppdatert – viser sist henta plan (" + boardDate(board.today) + "). Nye saker kan mangle."
+      : state.boardLoading ? "Hentar arbeidsoversikta…" : "Kunne ikkje hente arbeidsoversikta. Trykk oppdater; bestillingar kan vente.";
+    const tasks = state.homeFresh ? extraWarnings.length : null;
+    const warningTarget = extraWarnings.some(isImmediateFieldTask) ? "#fieldUrgent" : "#fieldPulse";
+    const shown = state.boardExpanded ? active.rows : active.rows.slice(0, 3);
+    const emptyText = active.key === "incoming" ? "Ingen ubehandla bestillingar eller førespurnader." :
+      active.key === "today" ? "Ingen planlagde eller uavklarte oppdrag i dag." :
+      active.key === "tomorrow" ? "Ingen planlagde oppdrag i morgon." : "Ingen seinare oppdrag i planen.";
+    node.innerHTML =
+      '<div class="field-board-head"><h2>Arbeidsoversikt</h2><span class="field-board-freshness ' + (!fresh && !state.boardLoading ? "is-stale" : "") + '">' + esc(status) + '</span></div>' +
+      '<div class="field-board-grid" role="group" aria-label="Vel oversikt">' +
+        tabs.map((tab) => '<button type="button" class="field-board-stat ' + (tab.key === active.key ? "is-selected " : "") +
+          (tab.key === "incoming" && incoming.length ? "has-incoming" : "") + '" data-board-tab="' + tab.key + '" aria-pressed="' + (tab.key === active.key) + '">' +
+          '<strong>' + (hasData ? tab.rows.length + (tab.key === "today" && !state.homeFresh ? "+" : "") : "–") + '</strong><span>' + esc(tab.label) +
+          (tab.date ? '<small>' + esc(tab.date) + '</small>' : '') + '</span></button>').join("") +
+      '</div>' +
+      '<div class="field-board-panel"><div class="field-board-panel-head"><h3>' + esc(active.label) + '</h3>' +
+      (hasData ? '<span>' + active.rows.length + ' ' + (active.rows.length === 1 ? "sak" : "saker") + '</span>' : '') + '</div>' +
+      (hasData ? (active.rows.length ? '<div class="field-board-rows">' + shown.map((row) => boardRow(row, row.extra)).join("") + '</div>' :
+        '<p class="field-board-empty">' + esc(fresh ? (active.key === "today" && !state.homeFresh ? "Ingen planlagde oppdrag. Andre oppfølgingsvarsel er ikkje stadfesta." : emptyText) : "Ingen saker i sist henta oversikt. Kan ikkje stadfeste at lista er tom no.") + '</p>') :
+        '<p class="field-board-empty">' + (state.boardLoading ? "Hentar saker…" : "Status ukjend – ikkje stol på tomme lister.") + '</p>') +
+      (active.rows.length > 3 ? '<button type="button" class="field-board-more" data-board-more>' + (state.boardExpanded ? "Vis færre" : "Vis alle " + active.rows.length + " saker") + '</button>' : '') +
+      '</div>' +
+      (active.key === "today" && hasData && (board.overdue.length || board.needsPlan.length) ? '<p class="field-board-empty">' + board.overdue.length + ' med passert dato · ' + board.needsPlan.length + ' treng planlegging</p>' : '') +
+      '<div class="field-board-footer">' + (tasks > 0 ? '<a href="' + warningTarget + '">Andre oppfølgingsvarsel <strong>' + tasks + '</strong> ›</a>' : '<span>' + (tasks === null ? "Oppfølgingsvarsel ikkje stadfesta" : "Andre oppfølgingsvarsel: 0") + '</span>') +
+      '<a href="broyting.html?from=field">Brøyting ›</a></div>';
+    node.querySelectorAll("[data-board-tab]").forEach((button) => button.addEventListener("click", () => {
+      state.boardTab = button.dataset.boardTab;
+      state.boardExpanded = false;
+      renderFieldBoard();
+    }));
+    node.querySelector("[data-board-more]")?.addEventListener("click", () => {
+      state.boardExpanded = !state.boardExpanded;
+      renderFieldBoard();
+    });
+    if (focused) node.querySelector('[data-board-tab="' + focused + '"]')?.focus({ preventScroll: true });
+    if (moreFocused) node.querySelector("[data-board-more]")?.focus({ preventScroll: true });
+  }
+
+  async function loadFieldBoard() {
+    if (state.boardLoading) return;
+    state.boardLoading = true;
+    if (!state.board) renderFieldBoard();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      if (navigator.onLine === false) throw new Error("Frakoblet");
+      const data = await api("/admin/assistant/field-board", { signal: controller.signal });
+      if (!validFieldBoard(data)) throw new Error("Ufullstendig arbeidsoversikt");
+      state.board = data;
+      state.boardFresh = true;
+      await cacheSet("field-board", data).catch(() => {});
+    } catch (_) {
+      state.boardFresh = false;
+      if (!state.board) {
+        const cached = await cacheGet("field-board").catch(() => null);
+        if (validFieldBoard(cached)) state.board = cached;
+      }
+    } finally {
+      clearTimeout(timeout);
+      state.boardLoading = false;
+      renderFieldBoard();
+    }
   }
 
   function renderPulse() {
@@ -458,6 +593,7 @@
   }
 
   function renderAll() {
+    renderFieldBoard();
     renderPulse();
     renderActive();
     renderTodayQueue();
@@ -515,6 +651,7 @@
   }
 
   async function loadField(showStatus = true) {
+    void loadFieldBoard();
     if (showStatus) setStatus("Oppdaterer feltstatus…");
     try {
       const [home, jobs] = await Promise.all([
@@ -522,6 +659,7 @@
         api("/admin/work-orders?limit=100"),
       ]);
       state.home = home;
+      state.homeFresh = Array.isArray(home?.overview?.tasks);
       state.workOrders = (jobs.workOrders || []).filter((job) => !job.isTest && !job.trashedAt);
       await Promise.all([
         cacheSet("field-home", state.home),
@@ -530,6 +668,8 @@
       renderAll();
       if (showStatus) setStatus("");
     } catch (error) {
+      state.homeFresh = false;
+      renderFieldBoard();
       const [cachedHome, cachedJobs] = await Promise.all([
         cacheGet("field-home"),
         cacheGet("field-work-orders"),
@@ -1299,10 +1439,14 @@
     if (offline?.summary) renderSyncSummary(await offline.summary());
     setStatus("Nettet er tilbake – synkroniserer feltregistreringer…");
     await flushOfflineQueue();
-    if (!state.syncSummary.total) setStatus("Alt er synkronisert.", "success");
+    await loadFieldBoard();
+    if (!state.syncSummary.total) setStatus("Feltregistreringar er synkroniserte.", "success");
   });
   window.addEventListener("offline", async () => {
     if (offline?.summary) renderSyncSummary(await offline.summary());
+    state.boardFresh = false;
+    state.homeFresh = false;
+    renderFieldBoard();
     setStatus("Frakoblet – nye registreringer lagres på telefonen.");
   });
 
@@ -1312,6 +1456,15 @@
   Promise.all([loadServices(), loadEquipmentRates(), loadCustomers(""), loadField(true)])
     .then(() => flushOfflineQueue())
     .catch((error) => setStatus(error.message, "error"));
+  // Newly received orders appear without a manual refresh while the app is open.
+  // A foreground return also refreshes immediately (iOS may suspend intervals).
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void loadFieldBoard();
+  });
+  window.addEventListener("pageshow", () => void loadFieldBoard());
+  setInterval(() => {
+    if (document.visibilityState !== "hidden") void loadFieldBoard();
+  }, 30_000);
   setInterval(updateTimers, 1000);
   setInterval(() => flushOfflineQueue(), 30_000);
 })();
