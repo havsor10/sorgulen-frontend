@@ -19,7 +19,7 @@ const item = (i) => ({ id: "request:r" + i, customer: "Kunde " + i, title: "Brø
 
 test("top board exists above empty active-job card and retains current controls", () => {
   assert.ok(html.indexOf('id="fieldBoard"') < html.indexOf('id="activeJobCard"'));
-  assert.match(html, /felt.js\?v=20261222-field-board/);
+  assert.match(html, /felt.js\?v=20261211-field-hierarchy-20261222-field-board/);
   assert.match(html, /id="fieldPlusBtn"/);
 });
 test("loading and failed data never display a false zero-success state", () => {

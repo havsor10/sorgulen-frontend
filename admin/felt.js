@@ -1458,10 +1458,16 @@
     .catch((error) => setStatus(error.message, "error"));
   // Newly received orders appear without a manual refresh while the app is open.
   // A foreground return also refreshes immediately (iOS may suspend intervals).
+  function refreshOnReturn() {
+    if (!state.busy && !state.modalType && state.currentView === "today") void loadField(false);
+    else void loadFieldBoard();
+  }
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void loadFieldBoard();
+    if (document.visibilityState === "visible") refreshOnReturn();
   });
-  window.addEventListener("pageshow", () => void loadFieldBoard());
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) refreshOnReturn();
+  });
   setInterval(() => {
     if (document.visibilityState !== "hidden") void loadFieldBoard();
   }, 30_000);
