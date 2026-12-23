@@ -62,7 +62,15 @@
       if (!res.ok) throw new Error("Kunne ikke hente forespørsler");
       const data = await res.json();
       requests = Array.isArray(data.requests) ? data.requests : [];
-      setMessage("");
+      const requestedId = new URLSearchParams(location.search).get("open");
+      let targetMissing = false;
+      if (/^[a-f0-9]{24}$/i.test(requestedId || "") && !requests.some(row => String(row._id) === requestedId)) {
+        const target = await fetch(`${API_BASE}/requests/${encodeURIComponent(requestedId)}`, { headers: headers(), cache: "no-store" });
+        const detail = await target.json().catch(() => ({}));
+        if (target.ok && detail.request) requests.unshift(detail.request);
+        else targetMissing = true;
+      }
+      setMessage(targetMissing ? "Fann ikkje den valde førespurnaden. Oppdater og prøv igjen." : "", targetMissing ? "error" : "info");
       render();
     } catch (err) {
       setMessage(err.message || "Noe gikk galt", "error");
@@ -595,3 +603,4 @@
 
   loadRequests();
 })();
+

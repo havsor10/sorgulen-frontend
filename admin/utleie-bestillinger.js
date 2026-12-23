@@ -9,6 +9,7 @@
   const search = byId("rentalAdminSearch");
   let bookings = [];
   let busy = false;
+  const requestedBooking = new URLSearchParams(location.search).get("open");
 
   const names = {
     pending: "Ventar på svar",
@@ -113,7 +114,7 @@
   async function load() {
     setMessage("Hentar utleigebestillingar …");
     try {
-      const response = await fetch(API_BASE + "/admin/rentals/bookings", { headers: headers() });
+      const response = await fetch(API_BASE + "/admin/rentals/bookings" + (requestedBooking ? "?open=" + encodeURIComponent(requestedBooking) : ""), { headers: headers(), cache: "no-store" });
       if ([401, 403].includes(response.status)) {
         localStorage.removeItem(STORAGE_KEY);
         throw new Error("Innlogginga er ikkje gyldig. Last inn sida på nytt og logg inn igjen.");
@@ -121,6 +122,10 @@
       const data = await response.json().catch(function () { return {}; });
       if (!response.ok) throw new Error(data.error || "Kunne ikkje hente utleigeforespurnader.");
       bookings = Array.isArray(data.bookings) ? data.bookings : [];
+      if (requestedBooking && !search.value) {
+        filter.value = "all";
+        search.value = requestedBooking;
+      }
       setMessage("");
       render();
     } catch (error) {
@@ -164,3 +169,4 @@
   byId("rentalAdminRefresh").addEventListener("click", load);
   load();
 }());
+
